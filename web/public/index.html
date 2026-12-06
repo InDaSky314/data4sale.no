@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>data4sale.no — WireGuard VPN</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top">
+        <img src="/logo.png" alt="data4sale.no" class="brand-logo" />
+        <span class="brand-name">data4sale.no</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#account">Account</a>
+        <a href="#nodes">Nodes</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#api">API</a>
+      </nav>
+      <div class="topbar-status" id="topbar-status">Guest</div>
+    </div>
+  </header>
+
+  <main id="top" class="container page">
+    <!-- Hero -->
+    <section class="panel hero">
+      <div class="panel-bar">
+        <span>data4sale.no — Oslo, Norway</span>
+        <span id="api-health">API: checking...</span>
+      </div>
+      <div class="panel-body hero-body">
+        <div class="hero-copy">
+          <h1>A simple WireGuard VPN with no email, no password, and no traffic logs.</h1>
+          <p class="lead">
+            Generate a 16-digit account number, register a WireGuard public key, and connect to Oslo over IPv4 and IPv6.
+            Built to work equally well for humans and automated agents.
+          </p>
+          <div class="btn-row">
+            <button id="btn-create-account" class="btn primary" type="button">Generate account number</button>
+            <a href="#account" class="btn">Log in with existing number</a>
+          </div>
+        </div>
+        <div class="hero-specs sunken">
+          <div class="spec-row"><span>Protocol</span><strong>WireGuard</strong></div>
+          <div class="spec-row"><span>Location</span><strong>Oslo, Norway</strong></div>
+          <div class="spec-row"><span>Addressing</span><strong>IPv4 + IPv6</strong></div>
+          <div class="spec-row"><span>Idle IP wipe</span><strong>180 seconds</strong></div>
+          <div class="spec-row"><span>License</span><strong>Beerware Rev. 42</strong></div>
+        </div>
+      </div>
+
+      <!-- Newly generated account callout -->
+      <div id="new-account-box" class="notice hidden">
+        <div class="notice-title">Save your account number</div>
+        <p class="small">
+          This is the only credential for your account. We only store an HMAC-SHA256 hash of it and cannot recover it if lost.
+        </p>
+        <div class="account-code" id="new-account-number"></div>
+        <div class="btn-row">
+          <button id="btn-copy-account" class="btn" type="button">Copy number</button>
+          <button id="btn-use-account" class="btn primary" type="button">Continue to account</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Account & Devices -->
+    <section id="account" class="panel">
+      <div class="panel-bar">
+        <span>Account &amp; WireGuard Setup</span>
+        <span id="account-bar-meta">Not signed in</span>
+      </div>
+      <div class="panel-body">
+        <!-- Sign-in form -->
+        <div id="signin-section" class="signin-row">
+          <label class="field-label" for="account-input">Account number (16 digits)</label>
+          <div class="input-row">
+            <input
+              id="account-input"
+              class="input mono"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="1234 5678 9012 3456"
+              maxlength="24"
+            />
+            <button id="btn-signin" class="btn primary" type="button">Log in</button>
+          </div>
+          <div id="signin-msg" class="msg"></div>
+        </div>
+
+        <!-- Signed-in view -->
+        <div id="account-dashboard" class="hidden">
+          <div class="account-header sunken">
+            <div class="account-meta">
+              <div>
+                <span class="label">Account</span>
+                <div class="mono strong" id="acct-display"></div>
+              </div>
+              <div>
+                <span class="label">Status</span>
+                <div id="acct-badge"></div>
+              </div>
+              <div>
+                <span class="label">Paid until</span>
+                <div class="mono" id="acct-paid-until"></div>
+              </div>
+              <div>
+                <span class="label">Devices</span>
+                <div class="mono" id="acct-devices-count"></div>
+              </div>
+            </div>
+            <button id="btn-signout" class="btn" type="button">Log out</button>
+          </div>
+
+          <div id="unpaid-banner" class="notice hidden">
+            <div class="notice-title">Account has no paid time</div>
+            <p class="small">
+              Device registration requires active time on the account. Automated Lightning (L402) top-ups are coming next.
+              For early test access or EU craft beer barter, email your 16-digit account number to
+              <code>finley.karras@proton.me</code>.
+            </p>
+          </div>
+
+          <div class="split">
+            <!-- Left: Generate / Add Device -->
+            <div class="box">
+              <h2>1. WireGuard config</h2>
+              <p class="small muted">
+                Generates a Curve25519 keypair locally in your browser. Your private key is never sent to our servers.
+              </p>
+              <div class="btn-row">
+                <button id="btn-gen-register" class="btn primary" type="button">Generate key &amp; config</button>
+              </div>
+
+              <details class="advanced">
+                <summary>Use my own WireGuard public key</summary>
+                <div class="input-row gap-top">
+                  <input
+                    id="manual-pubkey"
+                    class="input mono"
+                    type="text"
+                    placeholder="44-character base64 public key"
+                  />
+                  <button id="btn-register-manual" class="btn" type="button">Register key</button>
+                </div>
+              </details>
+
+              <div id="device-msg" class="msg"></div>
+            </div>
+
+            <!-- Right: Registered Devices -->
+            <div class="box">
+              <h2>2. Registered devices</h2>
+              <div class="table-wrap sunken">
+                <table class="win-table">
+                  <thead>
+                    <tr>
+                      <th>Public key</th>
+                      <th>Tunnel IPs</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="devices-tbody">
+                    <tr><td colspan="3" class="muted">No devices registered.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Generated config output -->
+          <div id="config-output-box" class="config-output hidden">
+            <h2>Generated config — no-osl-01.conf</h2>
+            <div class="config-grid">
+              <div>
+                <textarea id="wg-conf-text" class="textarea mono sunken" rows="10" readonly></textarea>
+                <div class="btn-row">
+                  <button id="btn-download-conf" class="btn primary" type="button">Download no-osl-01.conf</button>
+                  <button id="btn-copy-conf" class="btn" type="button">Copy config</button>
+                </div>
+                <p class="small muted">
+                  Import into the official WireGuard app or scan the QR code. New peers sync to Oslo within 60 seconds.
+                </p>
+              </div>
+              <div class="qr-box sunken">
+                <canvas id="wg-qr-canvas" width="210" height="210"></canvas>
+                <div class="small muted">Mobile QR code</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Nodes -->
+    <section id="nodes" class="panel">
+      <div class="panel-bar">
+        <span>Relay Nodes</span>
+        <span>Pull-only sync (60s)</span>
+      </div>
+      <div class="panel-body">
+        <div class="table-wrap sunken">
+          <table class="win-table">
+            <thead>
+              <tr>
+                <th>Node</th>
+                <th>Location</th>
+                <th>Endpoint</th>
+                <th>Public key</th>
+              </tr>
+            </thead>
+            <tbody id="nodes-tbody">
+              <tr><td colspan="4" class="muted">Loading nodes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Honest Privacy & Logging -->
+    <section id="privacy" class="panel">
+      <div class="panel-bar">
+        <span>Privacy &amp; Logging</span>
+        <span>Plain-language disclosure</span>
+      </div>
+      <div class="panel-body">
+        <p class="small flush">
+          We avoid saying "zero logs" because every Linux server produces operational logs. Here is the exact split
+          between what we do not log and what does exist.
+        </p>
+        <div class="split">
+          <div class="sunken info-card">
+            <h3>What we do NOT log or store</h3>
+            <ul class="clean-list">
+              <li>No VPN traffic, visited sites, or DNS queries (in-tunnel Unbound has query logging off).</li>
+              <li>No firewall packet logs (<code>nftables</code> has zero <code>log</code> rules).</li>
+              <li>No connection history or client IP records (<code>d4sd</code> wipes idle peer endpoints from kernel RAM after 180 seconds).</li>
+              <li>No email address, name, password, or analytics/third-party scripts on this site.</li>
+            </ul>
+          </div>
+          <div class="sunken info-card">
+            <h3>What operational logs &amp; state DO exist</h3>
+            <ul class="clean-list">
+              <li>Volatile OS logs (<code>systemd-journald</code> in RAM only) for service health, kernel messages, and SSH auth.</li>
+              <li>Aggregate daemon sync counts in RAM (for example: <code>+1 -0 ~0</code> peers synced, with no keys or IPs).</li>
+              <li>Cloudflare edge handling for web/API requests (Worker observability is disabled; rate-limit counters live transiently in Cloudflare memory).</li>
+              <li>Account database (D1): HMAC-SHA256 hash of your account number, expiry timestamp, and active WireGuard public keys — auto-deleted 90 days after expiry.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Agents / API -->
+    <section id="api" class="panel">
+      <div class="panel-bar">
+        <span>API &amp; Agents</span>
+        <span>JSON HTTP API</span>
+      </div>
+      <div class="panel-body">
+        <p class="small flush">
+          This site uses the same public JSON API available to scripts and autonomous agents.
+          Spec: <a href="/openapi.json">openapi.json</a> · Guide for agents: <a href="/llms.txt">llms.txt</a>
+        </p>
+        <pre class="codeblock sunken" id="api-examples"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>data4sale.no — Beerware License Rev. 42</span>
+      <span>
+        <a href="https://github.com/InDaSky314/data4sale.no" target="_blank" rel="noreferrer">GitHub</a>
+        &nbsp;|&nbsp;
+        <a href="mailto:finley.karras@proton.me">finley.karras@proton.me</a>
+      </span>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

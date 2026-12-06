@@ -2,6 +2,7 @@ import { authenticate, createAccount, deleteExpiredAccounts, getAccount } from "
 import { registerDevice, removeDevice } from "./devices";
 import { error, json } from "./http";
 import { listPeers } from "./relay";
+import { listRelays } from "./servers";
 
 export default {
 	async fetch(request, env): Promise<Response> {
@@ -12,6 +13,9 @@ export default {
 			case "GET /health":
 				await env.DB.prepare("SELECT 1").first();
 				return json({ ok: true });
+
+			case "GET /v1/relays":
+				return listRelays();
 
 			case "POST /v1/accounts":
 				return createAccount(request, env);

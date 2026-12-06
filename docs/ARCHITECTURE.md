@@ -42,6 +42,7 @@ Peers are never written to a config file. d4sd adds and removes them at runtime,
 - **No user logging:** it never logs keys, IPs or per-user traffic. At most it reports aggregate counts (peers connected, total bytes).
 - **Locked down:** runs as its own user with only `CAP_NET_ADMIN`, under a strict systemd sandbox. It opens no listening port.
 - **If the API is unreachable:** it keeps its current peers and retries, so an API outage doesn't take the VPN down.
+- **Doesn't trust the list blindly:** every peer must have a valid key and exactly one address inside `10.64.0.0/16` and `fd64:da7a::/64`, never the server's. Anything else is skipped, so a bad or tampered list can't redirect other users' traffic.
 
 ## Accounts and keys
 
@@ -82,7 +83,7 @@ The public API (website, key registration, MCP gateway) is a separate set of end
 ## What lives on the VPN server
 
 The complete list once the build is finished. Anything not here shouldn't exist:
-- Debian packages: `nftables`, `unbound`, and `wireguard-tools` for debugging
+- Debian packages: `nftables`, `unbound`, and `wireguard-tools` (d4sd runs `wg`)
 - The config files from `infra/etc/`
 - `/usr/local/bin/d4sd` and its systemd unit
 - The WireGuard server private key (root-only file)
@@ -98,8 +99,8 @@ The complete list once the build is finished. Anything not here shouldn't exist:
 
 1. **Base hardening** (done): SSH, firewall, kernel settings, logs in RAM.
 2. **Tunnel by hand** (done): wg0 via networkd plus unbound, one test peer added by hand. IPv4, IPv6, DNS leak and speed tests passed (about 77 Mbit/s down, 45 up).
-3. **d4sd v0:** reads keys from a local JSON file instead of the API. Sync, idle wipe and the sandboxed service.
-4. **Account API and website** (API built and tested locally): account numbers, key registration, browser-side config generation, then point d4sd at the API.
+3. **d4sd v0** (built, not yet running as a service): reads keys from a local JSON file or the API. Sync, idle wipe, address checks and the sandboxed service.
+4. **Account API and website** (built and tested locally): account numbers, key registration, browser-side config generation, then point d4sd at the API.
 5. **Payments:** Lightning first. Cash and beer are added by hand through an admin command.
 6. **Launch prep:** terms, abuse page, the legal checks (Norwegian IP retention, VAT), and an honest README.
 
@@ -164,6 +165,7 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
   | `GET /v1/account` | Paid-until, active, devices |
   | `POST /v1/devices` | Register a public key (`{ "public_key": "…" }`); returns its tunnel addresses. Needs paid time (otherwise `402 payment_required`). Registering the same key again returns the same device |
   | `DELETE /v1/devices/{public_key}` | Remove a device; the key is URL-encoded or URL-safe base64 |
+  | `GET /v1/relays` | Public list of VPN servers: endpoint, public key, DNS |
   | `GET /relay/v1/peers` | For VPN servers only (relay token): active peers with addresses and `expires_at` (Unix time) |
 
 - **Devices need paid time**, so unpaid accounts can't use up tunnel addresses.
@@ -171,6 +173,7 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 - **The relay list holds no account information:** just public keys, addresses and expiry. A VPN server can't tell which keys belong to the same account.
 - **Rate limits per IP:** 5 new accounts and 30 logins per minute, using Cloudflare's rate-limit counters, so IPs are never stored by us.
 - **Cloudflare request logging is off** for the Worker.
+- **The website** is static files in `web/public/`, served by the same Worker. It loads nothing from other sites, and a strict Content-Security-Policy is set in `public/_headers`. Keys are generated with the browser's built-in X25519.
 
 ## Open decisions
 

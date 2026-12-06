@@ -1,0 +1,190 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "data4sale.no API",
+    "version": "1",
+    "description": "WireGuard VPN accounts. An account is a 16-digit number sent as a bearer token; there is no email or password. Generate WireGuard keys on your own device and send only the public key."
+  },
+  "servers": [{ "url": "/" }],
+  "components": {
+    "securitySchemes": {
+      "account": { "type": "http", "scheme": "bearer", "description": "16-digit account number. Spaces and dashes are ignored." }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "type": "string", "examples": ["invalid_account", "payment_required", "device_limit"] },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      },
+      "Device": {
+        "type": "object",
+        "required": ["public_key", "ipv4", "ipv6"],
+        "properties": {
+          "public_key": { "type": "string", "description": "WireGuard public key, 44 characters of base64" },
+          "ipv4": { "type": "string", "examples": ["10.64.0.2"] },
+          "ipv6": { "type": "string", "examples": ["fd64:da7a::2"] }
+        }
+      },
+      "Relay": {
+        "type": "object",
+        "required": ["id", "city", "country", "country_code", "provider", "endpoint", "public_key", "dns"],
+        "properties": {
+          "id": { "type": "string", "examples": ["no-osl-01"] },
+          "city": { "type": "string" },
+          "country": { "type": "string" },
+          "country_code": { "type": "string" },
+          "provider": { "type": "string" },
+          "endpoint": { "type": "string", "description": "host:port for the WireGuard Endpoint line" },
+          "public_key": { "type": "string" },
+          "dns": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Error",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    }
+  },
+  "paths": {
+    "/v1/accounts": {
+      "post": {
+        "operationId": "createAccount",
+        "summary": "Create an account",
+        "description": "Returns the account number once. It cannot be recovered. A new account has no paid time.",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["account_number", "paid_until", "active", "max_devices"],
+                  "properties": {
+                    "account_number": { "type": "string", "pattern": "^[0-9]{16}$" },
+                    "paid_until": { "type": "string", "format": "date-time" },
+                    "active": { "type": "boolean" },
+                    "max_devices": { "type": "integer" },
+                    "note": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/account": {
+      "get": {
+        "operationId": "getAccount",
+        "summary": "Paid time and devices",
+        "security": [{ "account": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["paid_until", "active", "max_devices", "devices"],
+                  "properties": {
+                    "paid_until": { "type": "string", "format": "date-time" },
+                    "active": { "type": "boolean" },
+                    "max_devices": { "type": "integer" },
+                    "devices": { "type": "array", "items": { "$ref": "#/components/schemas/Device" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/devices": {
+      "post": {
+        "operationId": "addDevice",
+        "summary": "Register a WireGuard public key",
+        "description": "Needs paid time. Registering the same key again returns the same device.",
+        "security": [{ "account": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["public_key"],
+                "properties": { "public_key": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Already registered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Device" } } } },
+          "201": { "description": "Registered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Device" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "402": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/devices/{public_key}": {
+      "delete": {
+        "operationId": "removeDevice",
+        "summary": "Remove a device",
+        "security": [{ "account": [] }],
+        "parameters": [
+          {
+            "name": "public_key",
+            "in": "path",
+            "required": true,
+            "description": "URL-encoded, or URL-safe base64",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "removed": { "type": "string" } } } } }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/relays": {
+      "get": {
+        "operationId": "listRelays",
+        "summary": "VPN servers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "relays": { "type": "array", "items": { "$ref": "#/components/schemas/Relay" } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -4,6 +4,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
 
+  // Website files; API paths always go to the Worker
+  "assets": {
+    "directory": "./public",
+    "run_worker_first": ["/health", "/v1/*", "/relay/*"]
+  },
+
   // Cloudflare's request logging for this Worker stays off (see docs/PRIVACY.md)
   "observability": { "enabled": false },
 
