@@ -1,0 +1,10 @@
+# Addresses for wg0. Must match WG_NET4/WG_NET6 in nftables.conf and web/src/accounts.ts.
+
+[Match]
+Name=wg0
+
+[Network]
+Address=10.64.0.1/16
+Address=fd64:da7a::1/64
+LinkLocalAddressing=no
+IPv6AcceptRA=no

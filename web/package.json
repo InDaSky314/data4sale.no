@@ -1,0 +1,15 @@
+{
+  "name": "data4sale-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:migrate": "wrangler d1 migrations apply data4sale --local",
+    "types": "wrangler types",
+    "typecheck": "wrangler types >/dev/null && tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "wrangler": "^4.171.0"
+  }
+}

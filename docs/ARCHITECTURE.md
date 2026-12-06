@@ -1,0 +1,179 @@
+# Architecture
+
+Status: draft plan for the proof of concept. Decisions still open are marked **Decision**.
+
+## Principles
+
+1. **The VPN server stores nothing about users that it doesn't need right now.** It holds the list of active public keys and the live WireGuard state, nothing else.
+2. **The VPN server has no public API.** Its only open ports are WireGuard and SSH. It fetches what it needs; nothing pushes to it.
+3. **Private keys never touch our servers.** Users' keys are generated on their own device.
+4. **The repo is the server.** Every file we put on the server is in `infra/`. Nothing is configured by hand.
+5. **Small and boring.** Kernel WireGuard, nftables, systemd and one small Rust daemon. No containers, no control panels.
+
+## Overview
+
+```
+ User device                    Cloudflare (web/)                     no-osl-01 (Oslo)
+ ───────────                    ─────────────────                     ────────────────
+ WireGuard app ──── UDP 51820 ─────────────────────────────────────▶  wg0 ──▶ nftables NAT ──▶ internet
+                                                                        │
+ Browser: website                                                       ├─ unbound (DNS for clients)
+   - generates keypair locally   Account API (Worker + database)        │
+   - registers public key  ────▶  account number → keys, paid-until     └─ d4sd (Rust daemon)
+   - builds .conf / QR locally          ▲                                      │
+                                        └───── d4sd fetches active keys ───────┘
+ Agents ─────── MCP gateway (Worker) ──▶ Account API                          (outbound HTTPS only)
+```
+
+## Components on the VPN server
+
+| Component | What it does | Configured by |
+|---|---|---|
+| **wg0** | Kernel WireGuard on UDP 51820. Server address `10.64.0.1/16` and `fd64:da7a::1/64` | systemd-networkd files in `infra/etc/systemd/network/` (no `wg-quick`) |
+| **nftables** | Default-drop firewall, NAT for clients, abuse limits | `infra/etc/nftables.conf` (done) |
+| **unbound** | DNS resolver for clients, listening only on the tunnel addresses. No query logging, DNSSEC, QNAME minimisation | `infra/etc/unbound/unbound.conf.d/` |
+| **d4sd** | Keeps wg0's peers in step with the account API (details below) | Static binary plus a systemd unit in `infra/` |
+
+Peers are never written to a config file. d4sd adds and removes them at runtime, so a reboot leaves no trace of who was connected.
+
+### d4sd, the daemon
+- **Sync:** every 60 seconds, fetches the active key list from the account API (each entry: public key, tunnel IPv4, tunnel IPv6, expiry). It adds missing peers and removes ones that are gone or expired.
+- **Idle wipe:** every 60 seconds, any peer with no handshake for 3 minutes is removed and re-added. This erases WireGuard's stored last IP and handshake time, so the live peer table shows only people connected right now.
+- **No user logging:** it never logs keys, IPs or per-user traffic. At most it reports aggregate counts (peers connected, total bytes).
+- **Locked down:** runs as its own user with only `CAP_NET_ADMIN`, under a strict systemd sandbox. It opens no listening port.
+- **If the API is unreachable:** it keeps its current peers and retries, so an API outage doesn't take the VPN down.
+
+## Accounts and keys
+
+- **Account number:** 16 random digits, with no email or password. It's stored hashed in the account database.
+- **Each account has:** up to 5 public keys (devices), plus a paid-until date.
+- **Each key gets:** a fixed tunnel address (one IPv4 address from `10.64.0.0/16` and one IPv6 address from `fd64:da7a::/64`), assigned by the account API when it's registered.
+- **Making a config:** the website generates the keypair in the browser, sends only the public key, and builds the `.conf` file and QR code on the user's device.
+- **Agents (MCP):** use the same account API through the MCP gateway Worker.
+
+**Decided: accounts and the website live on Cloudflare (Worker plus a database), never on a VPN server.** If we outgrow Cloudflare, they move to a dedicated account VPS. VPN servers only carry traffic.
+
+## How VPN servers get the key list
+
+VPN servers **pull**; the account side never connects to them.
+
+- **One read-only endpoint** on the account side: `GET /relay/v1/peers`. It returns the active peers as JSON (public key, tunnel IPv4, tunnel IPv6, `expires_at`). Built and tested locally.
+- Each VPN server has its own **relay token** (the `RELAY_TOKENS` secret, comma-separated), sent as `Authorization: Bearer`. A token can be revoked without touching the others.
+- **HTTPS only.** d4sd checks the certificate normally.
+- **Nothing is reported back** about users. A VPN server can optionally report aggregate health (up, peer count) through the same channel later.
+
+Why pull: the account side holds no SSH keys or credentials for VPN servers. If it's ever compromised, the worst it can do is serve a wrong key list, which gives someone free VPN access but no shell on a server.
+
+The public API (website, key registration, MCP gateway) is a separate set of endpoints on the same Worker. It never reaches the VPN servers either.
+
+## What data exists, where and for how long
+
+| Data | Where | Kept for |
+|---|---|---|
+| Live peer table (key, current IP, last handshake) | VPN server RAM | Only while connected; wiped 3 minutes after going idle |
+| Connection tracking for NAT (tunnel address to destination) | VPN server RAM | Until the connection closes, at most 2 hours idle |
+| DNS cache | VPN server RAM (unbound) | Normal record expiry times; no query log |
+| Admin logs (SSH, sudo, services) | VPN server RAM (journald) | Max 1 day or 32 MB; no user data |
+| Account number HMAC, public keys, tunnel addresses, paid-until | Account database | Deleted 90 days after paid-until passes (daily job) |
+| Client IP for rate limits | Cloudflare rate-limit counters (memory) | About a minute |
+| Payments | Payment provider / manual record | See the payments phase |
+| Our own SSH logins | VPN server disk (`wtmp`, `lastlog`) | Kept on purpose: admin activity only |
+
+## What lives on the VPN server
+
+The complete list once the build is finished. Anything not here shouldn't exist:
+- Debian packages: `nftables`, `unbound`, and `wireguard-tools` for debugging
+- The config files from `infra/etc/`
+- `/usr/local/bin/d4sd` and its systemd unit
+- The WireGuard server private key (root-only file)
+
+## Server resources
+
+`no-osl-01`: 1 vCPU (Xeon E5-2660 v3, KVM), 1 GB RAM, 15 GB disk.
+- **RAM and disk** are plenty: each peer is a few hundred bytes, and unbound needs about 30 MB.
+- **CPU** is the likely limit. WireGuard on one older core probably manages a few hundred Mbit/s in total; measure it in phase 1.
+- **Bandwidth allowance:** check the EDIS plan's monthly traffic, since that decides how many users fit.
+
+## Phases
+
+1. **Base hardening** (done): SSH, firewall, kernel settings, logs in RAM.
+2. **Tunnel by hand** (done): wg0 via networkd plus unbound, one test peer added by hand. IPv4, IPv6, DNS leak and speed tests passed (about 77 Mbit/s down, 45 up).
+3. **d4sd v0:** reads keys from a local JSON file instead of the API. Sync, idle wipe and the sandboxed service.
+4. **Account API and website** (API built and tested locally): account numbers, key registration, browser-side config generation, then point d4sd at the API.
+5. **Payments:** Lightning first. Cash and beer are added by hand through an admin command.
+6. **Launch prep:** terms, abuse page, the legal checks (Norwegian IP retention, VAT), and an honest README.
+
+Later: Alpine running entirely in RAM, bare metal with memory encryption, extra ports (for example 443/UDP), multihop, Svalbard, and a client that rotates keys.
+
+## Logging policy
+
+**Log what concerns the server's security and ours; never log what users do.**
+
+| Logged (admin and security) | Never logged (users) |
+|---|---|
+| SSH logins and failures, `sudo` use | WireGuard handshakes, peers or endpoint IPs |
+| Service starts, stops and crashes | DNS queries |
+| Kernel errors, package updates | Connections passing through NAT |
+| d4sd errors and aggregate counts | Which key is connected, or when |
+
+How the "never" column is enforced:
+- WireGuard's kernel module doesn't log connections (its debug output stays off).
+- No nftables rule uses `log`, and logging of odd-looking packets ("martians") is off.
+- unbound runs with query logging off.
+- d4sd never prints keys, IPs or per-user numbers.
+- Check: before launch, and after any change, search the logs for tunnel addresses (`10.64.`, `fd64:da7a:`) and public keys. They must never appear.
+
+Admin logs stay in RAM (journald). `wtmp` and `lastlog` record only our own SSH logins, so they stay. Later, SSH and `sudo` logs could be shipped off the server to a box we control, so an intruder can't erase them.
+
+## Recovery and rebuild
+
+- **Reboot or crash:** systemd starts nftables, wg0, unbound and d4sd. d4sd fetches the key list within 60 seconds, and WireGuard apps reconnect by themselves. Expected downtime is about a minute.
+- **Server lost entirely:** set up a new VPS from `infra/`, restore the WireGuard server private key, then point DNS at the new IP.
+- **The WireGuard server private key must be backed up offline** (for example in a password manager). Every user's config pins the server's public key, so losing it breaks every config at once.
+- **The account HMAC key (`ACCOUNT_HMAC_KEY`) must be backed up offline too.** Account numbers are looked up by their HMAC, so losing or changing the key locks every user out of their account.
+- **Client configs use a hostname** (`no-osl-01.data4sale.no`), not an IP, as the endpoint. Moving servers then only needs a DNS change.
+
+## Operating system: Debian now, Alpine later
+
+The proof of concept stays on Debian 13 until phase 4 works. After that, the plan is to move to **Alpine in diskless mode**:
+- Alpine boots from a small read-only boot partition and runs entirely from RAM.
+- Configs come from an *apkovl*, a tarball unpacked over the RAM filesystem at boot. We'd build it from `infra/`, so the repo really is the server.
+- Packages come from a local cache on the boot partition.
+- A reboot restores exactly the built state; nothing changed by hand survives.
+
+What changes in the move: Alpine uses OpenRC instead of systemd, so the networkd, journald and systemd unit files need OpenRC equivalents (wg0 via `/etc/network/interfaces` or a start script, busybox syslogd with logs kept in RAM). nftables, sysctl, unbound and the d4sd binary carry over unchanged.
+
+On a VPS the hypervisor can still read RAM, so Alpine diskless is mainly for cleanliness and "nothing on disk" there. It becomes a real security gain on bare metal.
+
+## Language: Rust for d4sd
+
+Rust compiles to one static binary (musl), so the server needs no runtime or libraries, and it's memory-safe without a garbage collector. Mullvad's own app is written in Rust. Rust projects do use libraries ("crates"), but they're compiled in at build time, so nothing extra is installed on the server. Keep crates few and check them with `cargo audit`. Go would be an equally good choice. Python or Node would mean a runtime and packages on every VPN server.
+
+## Web and account side (`web/`)
+
+- **TypeScript on a Cloudflare Worker, with a D1 database.** Rust stays on the VPN servers; TypeScript is native to Workers and has the best MCP support.
+- **API first, MCP on top.** One HTTP API with an OpenAPI spec serves the website, scripts and agents. The MCP server is a thin layer over the same functions.
+- **Agents follow the same key rule.** MCP tools take a public key that the agent generates itself; there's no tool that creates private keys on the server.
+- **Machine-friendly:** structured error codes (`{ "error": { "code", "message" } }`), idempotency keys on anything that creates or pays, clear rate limits, and `llms.txt`.
+- **Database:** `accounts` (HMAC of the account number, paid-until) and `keys` (public key, account, tunnel address index). No emails or other timestamps. A new account's paid-until is its creation time, so the daily cleanup also removes accounts that were never paid.
+- **Endpoints so far** (the account number goes in `Authorization: Bearer`, never in a URL):
+
+  | Endpoint | What it does |
+  |---|---|
+  | `POST /v1/accounts` | Create an account; returns the number once |
+  | `GET /v1/account` | Paid-until, active, devices |
+  | `POST /v1/devices` | Register a public key (`{ "public_key": "…" }`); returns its tunnel addresses. Needs paid time (otherwise `402 payment_required`). Registering the same key again returns the same device |
+  | `DELETE /v1/devices/{public_key}` | Remove a device; the key is URL-encoded or URL-safe base64 |
+  | `GET /relay/v1/peers` | For VPN servers only (relay token): active peers with addresses and `expires_at` (Unix time) |
+
+- **Devices need paid time**, so unpaid accounts can't use up tunnel addresses.
+- **Tunnel addresses** are handed out lowest-free-first in a single database statement, so two requests can't get the same address, and freed addresses are reused.
+- **The relay list holds no account information:** just public keys, addresses and expiry. A VPN server can't tell which keys belong to the same account.
+- **Rate limits per IP:** 5 new accounts and 30 logins per minute, using Cloudflare's rate-limit counters, so IPs are never stored by us.
+- **Cloudflare request logging is off** for the Worker.
+
+## Open decisions
+
+1. Whether unbound should block ads and trackers by default, as an opt-in, or not at all.
+2. Whether to offer extra WireGuard ports at launch, for networks that block 51820.
+3. How long admin logs stay in RAM: currently 1 day; 7 days gives more time to notice an intrusion.

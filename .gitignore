@@ -1,0 +1,23 @@
+# Secrets and keys
+.env
+.env.*
+.dev.vars
+*.key
+*.pem
+*.conf
+!infra/etc/**/*.conf
+infra/etc/wireguard/
+
+# Worker
+node_modules/
+.wrangler/
+worker-configuration.d.ts
+
+# Rust
+target/
+
+# OS and editors
+.DS_Store
+*.swp
+.vscode/
+.idea/
