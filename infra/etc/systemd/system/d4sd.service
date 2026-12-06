@@ -1,6 +1,7 @@
+# d4sd: keeps wg0's peers in step with the account API. Managed in the repo; edit there.
+
 [Unit]
-Description=data4sale.no WireGuard peer sync daemon (d4sd)
-Documentation=https://github.com/InDaSky314/data4sale.no
+Description=data4sale WireGuard peer sync (d4sd)
 After=network-online.target systemd-networkd.service
 Wants=network-online.target
 
@@ -10,22 +11,21 @@ ExecStart=/usr/local/bin/d4sd
 Restart=always
 RestartSec=5
 
-# Ephemeral unprivileged user with ONLY CAP_NET_ADMIN for `wg show/set`
+# Throwaway user whose only privilege is managing network interfaces
 DynamicUser=yes
 RuntimeDirectory=d4sd
 RuntimeDirectoryMode=0700
 AmbientCapabilities=CAP_NET_ADMIN
 CapabilityBoundingSet=CAP_NET_ADMIN
 
-# Optional config file (D4S_WG_IFACE, D4S_POLL_SECS, D4S_API_URL, D4S_PEERS_FILE)
+# Settings: D4S_API_URL, D4S_PEERS_FILE, D4S_WG_IFACE, D4S_POLL_SECS
 EnvironmentFile=-/etc/d4sd/d4sd.env
 
-# When using HTTPS mode (D4S_API_URL), store the bearer token in /etc/d4sd/relay.token
-# (root:root 0600) and uncomment the two lines below so the secret never enters /proc/*/environ:
-# LoadCredential=relay_token:/etc/d4sd/relay.token
-# Environment=D4S_RELAY_TOKEN_FILE=%d/relay_token
+# With D4S_API_URL, put the relay token in /etc/d4sd/relay.token (root, mode 600)
+# and uncomment these, so the token never appears in the process environment:
+#LoadCredential=relay_token:/etc/d4sd/relay.token
+#Environment=D4S_RELAY_TOKEN_FILE=%d/relay_token
 
-# Hardening
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -46,10 +46,6 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
-
-# Privacy: keep logs volatile (journald is already Storage=volatile in 10-data4sale.conf)
-StandardOutput=journal
-StandardError=journal
 
 [Install]
 WantedBy=multi-user.target

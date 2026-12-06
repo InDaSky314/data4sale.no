@@ -1,10 +1,12 @@
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
+use std::net::{Ipv4Addr, Ipv6Addr};
 
-/// Idle threshold from docs/ARCHITECTURE.md: wipe endpoint/handshake after 3 minutes idle.
+/// Peers with no handshake for this long are removed and re-added, which clears
+/// the client IP and handshake time WireGuard keeps in memory.
 pub const IDLE_WIPE_SECS: u64 = 180;
 
-/// Matches GET /relay/v1/peers from web/src/relay.ts
+/// Response of GET /relay/v1/peers (web/src/relay.ts).
 #[derive(Debug, Clone, Deserialize)]
 pub struct RelayResponse {
     pub generated_at: u64,
@@ -19,69 +21,105 @@ pub struct DesiredPeer {
     pub expires_at: u64,
 }
 
-/// Represents what is currently loaded in kernel WireGuard (`wg show wg0 dump`)
+impl DesiredPeer {
+    pub fn allowed_ips(&self) -> String {
+        format!("{}/32,{}/128", self.ipv4, self.ipv6)
+    }
+
+    /// The account API is not trusted with anything beyond handing out tunnel
+    /// addresses: a peer must have a real WireGuard key and exactly one address
+    /// inside our own ranges, so a bad list can never route other users' traffic.
+    pub fn is_valid(&self) -> bool {
+        valid_key(&self.public_key)
+            && self
+                .ipv4
+                .parse::<Ipv4Addr>()
+                .is_ok_and(|ip| matches!(ip.octets(), [10, 64, a, b] if (a, b) != (0, 0) && (a, b) != (0, 1) && (a, b) != (255, 255)))
+            && self
+                .ipv6
+                .parse::<Ipv6Addr>()
+                .is_ok_and(|ip| matches!(ip.segments(), [0xfd64, 0xda7a, 0, 0, 0, 0, 0, n] if n > 1 && n < 0xffff))
+    }
+}
+
+fn valid_key(key: &str) -> bool {
+    key.len() == 44
+        && key.ends_with('=')
+        && key[..43]
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/')
+}
+
+/// A peer as currently loaded in the kernel (`wg show wg0 dump`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LivePeer {
     pub public_key: String,
-    /// Unix timestamp of last handshake (0 = never handshook since added)
+    pub allowed_ips: String,
+    /// Unix time of the last handshake, 0 if none since the peer was added.
     pub last_handshake: u64,
-    /// True if WireGuard currently has a client endpoint IP stored in RAM
+    /// Whether WireGuard holds a client IP for this peer.
     pub has_endpoint: bool,
 }
 
-/// The exact actions d4sd needs to apply to wg0 on this 60s tick
+/// Changes to apply to wg0 on one tick.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SyncPlan {
-    /// Peers to remove completely (expired or deleted from account API)
+    /// Expired, deleted or invalid peers.
     pub remove: Vec<String>,
-    /// Peers to add (new peers not yet in wg0)
+    /// Peers not in wg0 yet.
     pub add: Vec<DesiredPeer>,
-    /// Peers to remove AND immediately re-add (erases stored client IP & handshake after 3 min idle)
-    pub wipe_idle: Vec<DesiredPeer>,
+    /// Peers to remove and re-add: idle ones, and ones whose addresses changed.
+    pub reset: Vec<DesiredPeer>,
 }
 
 pub fn compute_plan(desired: &[DesiredPeer], live: &[LivePeer], now: u64) -> SyncPlan {
     let mut plan = SyncPlan::default();
 
-    // Index active desired peers (ignore anything already expired)
-    let active_desired: HashMap<&str, &DesiredPeer> = desired
+    let active: HashMap<&str, &DesiredPeer> = desired
         .iter()
-        .filter(|p| p.expires_at > now)
+        .filter(|p| p.expires_at > now && p.is_valid())
         .map(|p| (p.public_key.as_str(), p))
         .collect();
 
-    let mut live_keys: HashSet<&str> = HashSet::new();
-
+    let mut live_keys = HashSet::new();
     for lp in live {
         live_keys.insert(lp.public_key.as_str());
-
-        match active_desired.get(lp.public_key.as_str()) {
-            // 1. Live in wg0, but no longer active/paid -> remove
-            None => plan.remove.push(lp.public_key.clone()),
-            // 2. Still active, check if it has a stale IP/handshake older than 3 minutes
-            Some(dp) => {
-                let is_idle = lp.last_handshake > 0
-                    && now.saturating_sub(lp.last_handshake) >= IDLE_WIPE_SECS;
-                if is_idle || (lp.last_handshake == 0 && lp.has_endpoint) {
-                    plan.wipe_idle.push((*dp).clone());
-                }
-            }
+        let Some(dp) = active.get(lp.public_key.as_str()) else {
+            plan.remove.push(lp.public_key.clone());
+            continue;
+        };
+        let idle = if lp.last_handshake > 0 {
+            now.saturating_sub(lp.last_handshake) >= IDLE_WIPE_SECS
+        } else {
+            lp.has_endpoint
+        };
+        if idle || !same_allowed_ips(&lp.allowed_ips, &dp.allowed_ips()) {
+            plan.reset.push((*dp).clone());
         }
     }
 
-    // 3. Active in desired list, not yet in wg0 -> add
-    for dp in active_desired.values() {
+    for dp in active.values() {
         if !live_keys.contains(dp.public_key.as_str()) {
             plan.add.push((*dp).clone());
         }
     }
-
     plan
+}
+
+fn same_allowed_ips(live: &str, desired: &str) -> bool {
+    let mut a: Vec<&str> = live.split(',').map(str::trim).collect();
+    let mut b: Vec<&str> = desired.split(',').map(str::trim).collect();
+    a.sort_unstable();
+    b.sort_unstable();
+    a == b
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const KEY_A: &str = "QJM2eR01YWfEUhSsEmA7q4tnxkiknmWiqXCb7kBvmBI=";
+    const KEY_B: &str = "aRGKnN2vorvsjPldGoqJn3G2c6KDST4BCRiCAvAPvG8=";
 
     fn peer(key: &str, expires_at: u64) -> DesiredPeer {
         DesiredPeer {
@@ -92,66 +130,74 @@ mod tests {
         }
     }
 
-    #[test]
-    fn expired_peer_is_removed_and_not_added() {
-        let now = 1000;
-        let desired = vec![peer("key_expired", 900), peer("key_new", 2000)];
-        let live = vec![LivePeer {
-            public_key: "key_expired".to_string(),
-            last_handshake: 850,
-            has_endpoint: true,
-        }];
-
-        let plan = compute_plan(&desired, &live, now);
-        assert_eq!(plan.remove, vec!["key_expired"]);
-        assert_eq!(plan.add.len(), 1);
-        assert_eq!(plan.add[0].public_key, "key_new");
-        assert!(plan.wipe_idle.is_empty());
+    fn live(key: &str, last_handshake: u64, has_endpoint: bool) -> LivePeer {
+        LivePeer {
+            public_key: key.to_string(),
+            allowed_ips: "10.64.0.2/32,fd64:da7a::2/128".to_string(),
+            last_handshake,
+            has_endpoint,
+        }
     }
 
     #[test]
-    fn idle_peer_over_180s_is_wiped() {
-        let now = 1000;
-        let desired = vec![peer("key_idle", 2000)];
-        let live = vec![LivePeer {
-            public_key: "key_idle".to_string(),
-            last_handshake: now - 181,
-            has_endpoint: true,
-        }];
-
-        let plan = compute_plan(&desired, &live, now);
-        assert!(plan.remove.is_empty());
-        assert!(plan.add.is_empty());
-        assert_eq!(plan.wipe_idle.len(), 1);
-        assert_eq!(plan.wipe_idle[0].public_key, "key_idle");
+    fn expired_peer_is_removed_and_new_peer_added() {
+        let desired = vec![peer(KEY_A, 900), peer(KEY_B, 2000)];
+        let plan = compute_plan(&desired, &[live(KEY_A, 850, true)], 1000);
+        assert_eq!(plan.remove, vec![KEY_A]);
+        assert_eq!(plan.add, vec![peer(KEY_B, 2000)]);
+        assert!(plan.reset.is_empty());
     }
 
     #[test]
-    fn active_recent_peer_is_untouched() {
-        let now = 1000;
-        let desired = vec![peer("key_active", 2000)];
-        let live = vec![LivePeer {
-            public_key: "key_active".to_string(),
-            last_handshake: now - 30,
-            has_endpoint: true,
-        }];
+    fn idle_peer_is_reset() {
+        let plan = compute_plan(&[peer(KEY_A, 2000)], &[live(KEY_A, 1000 - 181, true)], 1000);
+        assert_eq!(plan.reset, vec![peer(KEY_A, 2000)]);
+        assert!(plan.remove.is_empty() && plan.add.is_empty());
+    }
 
-        let plan = compute_plan(&desired, &live, now);
+    #[test]
+    fn recent_peer_is_untouched() {
+        let plan = compute_plan(&[peer(KEY_A, 2000)], &[live(KEY_A, 1000 - 30, true)], 1000);
         assert_eq!(plan, SyncPlan::default());
     }
 
     #[test]
-    fn unhandshook_peer_with_stale_endpoint_is_wiped() {
-        let now = 1000;
-        let desired = vec![peer("key_stale", 2000)];
-        let live = vec![LivePeer {
-            public_key: "key_stale".to_string(),
-            last_handshake: 0,
-            has_endpoint: true,
-        }];
+    fn endpoint_without_handshake_is_reset() {
+        let plan = compute_plan(&[peer(KEY_A, 2000)], &[live(KEY_A, 0, true)], 1000);
+        assert_eq!(plan.reset.len(), 1);
+    }
 
-        let plan = compute_plan(&desired, &live, now);
-        assert_eq!(plan.wipe_idle.len(), 1);
-        assert_eq!(plan.wipe_idle[0].public_key, "key_stale");
+    #[test]
+    fn changed_address_is_reset() {
+        let mut moved = peer(KEY_A, 2000);
+        moved.ipv4 = "10.64.0.9".to_string();
+        moved.ipv6 = "fd64:da7a::9".to_string();
+        let plan = compute_plan(&[moved.clone()], &[live(KEY_A, 1000 - 30, true)], 1000);
+        assert_eq!(plan.reset, vec![moved]);
+    }
+
+    #[test]
+    fn invalid_peers_are_never_added() {
+        let mut wide = peer(KEY_A, 2000);
+        wide.ipv4 = "0.0.0.0/0,10.64.0.2".to_string();
+        let mut server = peer(KEY_B, 2000);
+        server.ipv4 = "10.64.0.1".to_string();
+        let mut outside = peer(KEY_B, 2000);
+        outside.ipv6 = "2001:db8::2".to_string();
+        let mut bad_key = peer(KEY_A, 2000);
+        bad_key.public_key = "--help".to_string();
+
+        for p in [wide, server, outside, bad_key] {
+            assert!(!p.is_valid(), "{p:?}");
+            assert_eq!(compute_plan(&[p], &[], 1000), SyncPlan::default());
+        }
+    }
+
+    #[test]
+    fn invalid_peer_already_live_is_removed() {
+        let mut wide = peer(KEY_A, 2000);
+        wide.ipv6 = "::/0".to_string();
+        let plan = compute_plan(&[wide], &[live(KEY_A, 1000 - 30, true)], 1000);
+        assert_eq!(plan.remove, vec![KEY_A]);
     }
 }

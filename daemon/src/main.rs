@@ -34,8 +34,8 @@ impl PeerSource {
             let agent: ureq::Agent = config.into();
             Ok(Self::Http { url, token, agent })
         } else {
-            let path = env::var("D4S_PEERS_FILE")
-                .unwrap_or_else(|_| "/run/d4sd/peers.json".to_string());
+            let path =
+                env::var("D4S_PEERS_FILE").unwrap_or_else(|_| "/run/d4sd/peers.json".to_string());
             Ok(Self::File { path })
         }
     }
@@ -60,8 +60,9 @@ impl PeerSource {
                     .read_to_string()
                     .map_err(|e| format!("failed to read http body: {e}"))?
             }
-            Self::File { path } => fs::read_to_string(path)
-                .map_err(|e| format!("failed to read {path}: {e}"))?,
+            Self::File { path } => {
+                fs::read_to_string(path).map_err(|e| format!("failed to read {path}: {e}"))?
+            }
         };
 
         serde_json::from_str(&raw).map_err(|e| format!("failed to parse peers JSON: {e}"))
@@ -86,7 +87,10 @@ fn load_relay_token() -> Result<String, String> {
         }
     }
 
-    Err("D4S_API_URL is set, but neither D4S_RELAY_TOKEN_FILE nor D4S_RELAY_TOKEN is configured".to_string())
+    Err(
+        "D4S_API_URL is set, but neither D4S_RELAY_TOKEN_FILE nor D4S_RELAY_TOKEN is configured"
+            .to_string(),
+    )
 }
 
 fn now_unix() -> u64 {
@@ -104,15 +108,16 @@ fn run_tick(iface: &str, source: &PeerSource) -> Result<(), String> {
 
     wg::apply_plan(iface, &plan)?;
 
-    // Log aggregate counts only — never log public keys or client IPs.
+    // Counts only: never log keys or IPs.
+    let invalid = resp.peers.iter().filter(|p| !p.is_valid()).count();
     eprintln!(
-        "d4sd: sync ok (snapshot={} desired={} live={} +{} -{} ~{})",
+        "d4sd: sync ok (snapshot={} desired={} invalid={invalid} live={} +{} -{} ~{})",
         resp.generated_at,
         resp.peers.len(),
         live.len(),
         plan.add.len(),
         plan.remove.len(),
-        plan.wipe_idle.len(),
+        plan.reset.len(),
     );
     Ok(())
 }
