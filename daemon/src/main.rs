@@ -1,0 +1,72 @@
+mod sync;
+mod wg;
+
+use std::env;
+use std::fs;
+use std::process::ExitCode;
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use crate::sync::RelayResponse;
+
+fn now_unix() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn run_tick(iface: &str, peers_file: &str) -> Result<(), String> {
+    let raw = fs::read_to_string(peers_file)
+        .map_err(|e| format!("failed to read {peers_file}: {e}"))?;
+    let resp: RelayResponse = serde_json::from_str(&raw)
+        .map_err(|e| format!("failed to parse peers JSON: {e}"))?;
+
+    let live = wg::read_live_peers(iface)?;
+    let now = now_unix();
+    let plan = sync::compute_plan(&resp.peers, &live, now);
+
+    wg::apply_plan(iface, &plan)?;
+
+    // Log aggregate counts only — never log public keys or client IPs.
+    eprintln!(
+        "d4sd: sync ok (snapshot={} desired={} live={} +{} -{} ~{})",
+        resp.generated_at,
+        resp.peers.len(),
+        live.len(),
+        plan.add.len(),
+        plan.remove.len(),
+        plan.wipe_idle.len(),
+    );
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    let iface = env::var("D4S_WG_IFACE").unwrap_or_else(|_| "wg0".to_string());
+    let peers_file =
+        env::var("D4S_PEERS_FILE").unwrap_or_else(|_| "/run/d4sd/peers.json".to_string());
+    let poll_secs: u64 = env::var("D4S_POLL_SECS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .filter(|&s| s > 0)
+        .unwrap_or(60);
+    let once = env::args().any(|a| a == "--once");
+
+    eprintln!(
+        "d4sd: starting (iface={iface} peers_file={peers_file} poll_secs={poll_secs} once={once})"
+    );
+
+    loop {
+        match run_tick(&iface, &peers_file) {
+            Ok(()) if once => return ExitCode::SUCCESS,
+            Err(err) => {
+                eprintln!("d4sd: tick error: {err}");
+                if once {
+                    return ExitCode::FAILURE;
+                }
+            }
+            Ok(()) => {}
+        }
+        thread::sleep(Duration::from_secs(poll_secs));
+    }
+}
