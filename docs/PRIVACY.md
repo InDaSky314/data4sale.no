@@ -29,7 +29,7 @@ TODO: what the account Worker logs, and whether Cloudflare request logging is on
 
 ## Who runs this
 
-data4sale.no is a proof of concept run by an individual, not a company and not an audited service. We comply with valid Norwegian legal orders, but we have nothing to hand over beyond what's in the table above.
+nodata4sale.com is a proof of concept run by an individual, not a company and not an audited service. We comply with valid Norwegian legal orders, but we have nothing to hand over beyond what's in the table above.
 
 TODO: confirm whether Norwegian IP-retention rules apply before launch. If they do, this page must change.
 

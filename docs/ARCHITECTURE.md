@@ -132,7 +132,7 @@ Admin logs stay in RAM (journald). `wtmp` and `lastlog` record only our own SSH 
 - **Server lost entirely:** set up a new VPS from `infra/`, restore the WireGuard server private key, then point DNS at the new IP.
 - **The WireGuard server private key must be backed up offline** (for example in a password manager). Every user's config pins the server's public key, so losing it breaks every config at once.
 - **The account HMAC key (`ACCOUNT_HMAC_KEY`) must be backed up offline too.** Account numbers are looked up by their HMAC, so losing or changing the key locks every user out of their account.
-- **Client configs use a hostname** (`no-osl-01.data4sale.no`), not an IP, as the endpoint. Moving servers then only needs a DNS change.
+- **Client configs use a hostname on a separate relay domain** (`no-osl-01.nodata4sale.net`), not an IP or the web domain (`nodata4sale.com`), as the endpoint. Moving servers only needs a DNS change, and relay DNS stays isolated from the website/API zone.
 
 ## Operating system: Debian now, Alpine later
 

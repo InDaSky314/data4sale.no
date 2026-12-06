@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "data4sale.no API",
+    "title": "nodata4sale.com API",
     "version": "1",
     "description": "WireGuard VPN accounts. An account is a 16-digit number sent as a bearer token; there is no email or password. Generate WireGuard keys on your own device and send only the public key."
   },

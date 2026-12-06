@@ -1,4 +1,4 @@
-# data4sale.no
+# nodata4sale.com
 
 > WireGuard VPN in Oslo, Norway. No email or password: an account is a 16-digit number. No logs of what users do.
 

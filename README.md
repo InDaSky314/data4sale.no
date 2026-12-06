@@ -1,4 +1,4 @@
-# data4sale.no
+# nodata4sale.com
 
 Is your data for sale? **.NO**
 
