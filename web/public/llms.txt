@@ -7,7 +7,7 @@ The website uses the same JSON API that scripts and agents use. Full spec: /open
 ## Getting connected
 
 1. `POST /v1/accounts` returns an `account_number`. Store it: it can't be recovered.
-2. The account needs paid time before devices can be added (otherwise `402 payment_required`).
+2. Add time to the account before registering devices (otherwise `402 payment_required`): `POST /v1/vouchers/redeem` with `Authorization: Bearer <account_number>` and `{"code": "XXXX-XXXX-XXXX-XXXX"}`.
 3. Generate a WireGuard keypair yourself (`wg genkey | tee priv | wg pubkey`). Never send the private key.
 4. `POST /v1/devices` with `Authorization: Bearer <account_number>` and `{"public_key": "..."}` returns the device's `ipv4` and `ipv6`.
 5. `GET /v1/relays` returns each server's `endpoint`, `public_key` and `dns`.

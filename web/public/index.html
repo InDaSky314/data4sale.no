@@ -118,9 +118,25 @@
           <div id="unpaid-banner" class="notice hidden">
             <div class="notice-title">Account has no paid time</div>
             <p class="small">
-              Device registration requires active time on the account. Automated Lightning (L402) top-ups and anonymous
-              prepaid vouchers are coming next. Never send your 16-digit account number over email.
+              Redeem a prepaid voucher below to add time. Automated Bitcoin Lightning (L402) top-ups are coming next.
+              Never send your 16-digit account number over email.
             </p>
+          </div>
+
+          <div class="sunken info-card">
+            <h3>Add time with a voucher</h3>
+            <div class="input-row">
+              <input
+                id="voucher-input"
+                class="input mono"
+                type="text"
+                autocomplete="off"
+                placeholder="XXXX-XXXX-XXXX-XXXX"
+                maxlength="24"
+              />
+              <button id="btn-redeem-voucher" class="btn" type="button">Redeem voucher</button>
+            </div>
+            <div id="voucher-msg" class="msg"></div>
           </div>
 
           <div class="split">

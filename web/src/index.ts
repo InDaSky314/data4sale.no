@@ -3,6 +3,7 @@ import { registerDevice, removeDevice } from "./devices";
 import { error, json } from "./http";
 import { listPeers } from "./relay";
 import { listRelays } from "./servers";
+import { createVouchers, redeemVoucher } from "./vouchers";
 
 export default {
 	async fetch(request, env): Promise<Response> {
@@ -29,6 +30,14 @@ export default {
 				const account = await authenticate(request, env);
 				return account instanceof Response ? account : registerDevice(request, account, env);
 			}
+
+			case "POST /v1/vouchers/redeem": {
+				const account = await authenticate(request, env);
+				return account instanceof Response ? account : redeemVoucher(request, account, env);
+			}
+
+			case "POST /admin/v1/vouchers":
+				return createVouchers(request, env);
 
 			case "GET /relay/v1/peers":
 				return listPeers(request, env);

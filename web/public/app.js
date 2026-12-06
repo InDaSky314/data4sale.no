@@ -171,9 +171,38 @@ $("btn-signout").addEventListener("click", () => {
 	state.accountNumber = "";
 	sessionStorage.removeItem("d4s_account");
 	$("account-input").value = "";
+	$("voucher-input").value = "";
 	$("config-output-box").classList.add("hidden");
 	setMsg($("device-msg"), "");
+	setMsg($("voucher-msg"), "");
 	renderAccount();
+});
+
+async function handleRedeemVoucher() {
+	const msg = $("voucher-msg");
+	const code = $("voucher-input").value.trim();
+	if (!code) return setMsg(msg, "Enter a 16-character voucher code.", "error");
+	const btn = $("btn-redeem-voucher");
+	btn.disabled = true;
+	setMsg(msg, "Redeeming voucher...");
+	try {
+		const res = await api("/v1/vouchers/redeem", {
+			method: "POST",
+			body: JSON.stringify({ code }),
+		});
+		$("voucher-input").value = "";
+		setMsg(msg, `Added ${res.days_added} days. Account is now active.`, "ok");
+		await loadAccount(state.accountNumber);
+	} catch (err) {
+		setMsg(msg, err.message, "error");
+	} finally {
+		btn.disabled = false;
+	}
+}
+
+$("btn-redeem-voucher").addEventListener("click", handleRedeemVoucher);
+$("voucher-input").addEventListener("keydown", (e) => {
+	if (e.key === "Enter") handleRedeemVoucher();
 });
 
 async function handleGenAndRegister() {

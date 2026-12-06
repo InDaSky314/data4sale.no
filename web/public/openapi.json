@@ -167,6 +167,47 @@
         }
       }
     },
+    "/v1/vouchers/redeem": {
+      "post": {
+        "operationId": "redeemVoucher",
+        "summary": "Redeem a prepaid voucher code",
+        "description": "Consumes a one-time 16-character voucher code and adds its days to paid_until. The spent voucher is deleted immediately.",
+        "security": [{ "account": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code"],
+                "properties": { "code": { "type": "string", "examples": ["ABCD-EFGH-JKLM-NPQR"] } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Redeemed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["days_added", "paid_until", "active"],
+                  "properties": {
+                    "days_added": { "type": "integer" },
+                    "paid_until": { "type": "string", "format": "date-time" },
+                    "active": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/v1/relays": {
       "get": {
         "operationId": "listRelays",
