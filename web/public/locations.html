@@ -6,6 +6,8 @@
   <title>Locations | nodata4sale</title>
   <meta name="description" content="Where nodata4sale has servers today, and where the community is voting to go next." />
   <link rel="stylesheet" href="/style.css" />
+  <link id="light-theme" rel="stylesheet" href="/light.css" media="(prefers-color-scheme: light)" />
+  <script src="/theme.js"></script>
 </head>
 <body>
   <header class="taskbar">
@@ -18,6 +20,13 @@
         <a href="/account">Account</a>
       </nav>
       <span class="tray">Beta</span>
+      <label class="theme-picker" hidden>Theme
+        <select id="theme-choice">
+          <option value="system">System</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </label>
     </div>
   </header>
 
@@ -26,20 +35,30 @@
       <h1 class="page-title">Locations</h1>
       <p class="page-lead">We start with one server in Oslo. The rest are up to you: every account gets one vote, and when a city reaches its goal we open a server there.</p>
 
-      <section class="window">
+      <section class="reading-section network">
         <h2 class="titlebar">Vote for the next location <small id="vote-status"></small></h2>
         <div class="window-body">
           <div class="vote-grid">
             <figure class="map-figure">
               <div class="map" id="map">
                 <div class="map-stage" id="map-stage">
-                  <img src="/map.svg" alt="Europe relay network map" width="780" height="930" />
-                  <svg class="map-overlay" id="map-overlay" viewBox="0 0 780 930" role="img" aria-label="Interactive network map"></svg>
+                  <div class="map-surface">
+                    <img class="map-night" src="/europe-at-night.webp" width="1800" height="960" loading="lazy" alt="Satellite night lights across Europe, from Iceland to the Black Sea." />
+                    <img class="map-day" src="/europe-by-day.jpg" width="1800" height="960" loading="lazy" alt="Satellite view of Europe by day, from Iceland to the Black Sea." />
+                    <svg class="map-fog" id="map-fog" viewBox="0 0 1800 960" aria-hidden="true"></svg>
+                  </div>
+                  <svg class="map-overlay" id="map-overlay" role="group" aria-label="Relay and candidate locations"></svg>
                 </div>
-                <div class="map-glow" id="map-glow" aria-hidden="true"></div>
-                <div class="map-hud" id="map-hud">LIVE · Oslo, Norway (no-osl-01.nodata4sale.net)</div>
+                <svg class="map-glow" aria-hidden="true">
+                  <defs><radialGradient id="spotlight"><stop stop-color="#b8e7f4" stop-opacity=".13"/><stop offset="1" stop-color="#b8e7f4" stop-opacity="0"/></radialGradient></defs>
+                  <circle id="map-glow" r="130" fill="url(#spotlight)"/>
+                </svg>
               </div>
-              <figcaption class="small muted">Move across the map to explore. Green pulse is live; click any candidate node to vote.</figcaption>
+              <div class="map-hud" id="map-hud">LIVE · Oslo, Norway (no-osl-01.nodata4sale.net)</div>
+              <figcaption class="small muted">
+                <span>Select a candidate node to vote.</span>
+                <span>Imagery: NASA Earth Observatory · Black Marble 2016 and Blue Marble</span>
+              </figcaption>
             </figure>
             <div>
               <p id="vote-help">To vote, <a href="/account">sign in or create an account number</a>. Voting is free. You can move your vote at any time.</p>
@@ -50,7 +69,7 @@
         </div>
       </section>
 
-      <section class="window">
+      <section class="reading-section">
         <h2 class="titlebar">Live now</h2>
         <div class="window-body">
           <div class="table-wrap">
@@ -62,7 +81,7 @@
         </div>
       </section>
 
-      <section class="window">
+      <section class="reading-section">
         <h2 class="titlebar">How unlocking works</h2>
         <div class="window-body prose">
           <ul>

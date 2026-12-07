@@ -6,6 +6,8 @@
   <title>Cookies | nodata4sale</title>
   <meta name="description" content="nodata4sale sets no cookies. Here is the little the website keeps in your browser." />
   <link rel="stylesheet" href="/style.css" />
+  <link id="light-theme" rel="stylesheet" href="/light.css" media="(prefers-color-scheme: light)" />
+  <script src="/theme.js"></script>
 </head>
 <body>
   <header class="taskbar">
@@ -18,6 +20,13 @@
         <a href="/account">Account</a>
       </nav>
       <span class="tray">Beta</span>
+      <label class="theme-picker" hidden>Theme
+        <select id="theme-choice">
+          <option value="system">System</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </label>
     </div>
   </header>
 
@@ -40,8 +49,9 @@
               </tbody>
             </table>
           </div>
-          <p>These are strictly necessary for a service you asked for, so the law doesn't require your consent for them. Nothing is stored until you sign in, and none of it is sent anywhere except to our own API.</p>
-          <p>Signing out clears it right away.</p>
+          <p>These are strictly necessary for a service you asked for, so the law doesn't require your consent for them. This account data is stored when you sign in, and none of it is sent anywhere except to our own API.</p>
+          <p>Signing out clears the account data right away.</p>
+          <p>If you choose a light or dark theme, your browser saves that choice locally under <code>d4s_theme</code>. Choosing System removes the saved preference. The theme choice stays in your browser.</p>
         </div>
       </section>
 

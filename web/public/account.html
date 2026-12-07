@@ -6,6 +6,8 @@
   <title>Account | nodata4sale</title>
   <meta name="description" content="Create an account number, add time and set up your devices." />
   <link rel="stylesheet" href="/style.css" />
+  <link id="light-theme" rel="stylesheet" href="/light.css" media="(prefers-color-scheme: light)" />
+  <script src="/theme.js"></script>
 </head>
 <body>
   <header class="taskbar">
@@ -18,6 +20,13 @@
         <a href="/account" aria-current="page">Account</a>
       </nav>
       <span class="tray">Beta</span>
+      <label class="theme-picker" hidden>Theme
+        <select id="theme-choice">
+          <option value="system">System</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </label>
     </div>
   </header>
 
@@ -44,7 +53,7 @@
               <p><strong>Write this down now.</strong> It's the only way into your account.</p>
               <p class="big-number" id="new-account-number"></p>
               <div class="row">
-                <button class="btn" id="btn-copy-account" type="button">Copy number</button>
+                <button class="copy-icon" id="btn-copy-account" type="button" aria-label="Copy number" title="Copy number"></button>
                 <button class="btn primary" id="btn-use-account" type="button">Continue</button>
               </div>
             </div>
@@ -75,9 +84,9 @@
           <div class="window-body">
             <div class="pay-tabs" role="tablist">
               <button type="button" role="tab" aria-selected="true" aria-controls="pay-ln" id="tab-ln">Lightning</button>
-              <button type="button" role="tab" aria-selected="false" aria-controls="pay-xmr" id="tab-xmr">Monero</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="pay-xmr" id="tab-xmr">Monero (planned)</button>
               <button type="button" role="tab" aria-selected="false" aria-controls="pay-voucher" id="tab-voucher">Voucher</button>
-              <button type="button" role="tab" aria-selected="false" aria-controls="pay-mail" id="tab-mail">Cash by mail</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="pay-mail" id="tab-mail">Cash by mail (planned)</button>
             </div>
 
             <div class="pay-panel" role="tabpanel" id="pay-ln" aria-labelledby="tab-ln">
@@ -88,14 +97,14 @@
                 <div class="qr"><canvas id="ln-qr-canvas" width="240" height="240"></canvas></div>
                 <textarea class="textarea" id="ln-bolt11" rows="3" readonly aria-label="Lightning invoice"></textarea>
                 <div class="row">
-                  <button class="btn" id="btn-copy-bolt11" type="button">Copy invoice</button>
+                  <button class="copy-icon" id="btn-copy-bolt11" type="button" aria-label="Copy invoice" title="Copy invoice"></button>
                   <button class="btn" id="btn-check-invoice" type="button">Check payment</button>
                 </div>
               </div>
             </div>
 
             <div class="pay-panel hidden" role="tabpanel" id="pay-xmr" aria-labelledby="tab-xmr">
-              <p>Pick how much time to add. We'll give you a one-time address. Send the exact amount or more.</p>
+              <p>Monero payments are planned. During the beta, use Bitcoin Lightning or a prepaid voucher.</p>
               <div class="row" id="xmr-plans"></div>
               <p class="msg" id="xmr-msg" role="status"></p>
               <div class="hidden" id="xmr-box">
@@ -103,7 +112,7 @@
                 <p>Send <strong class="mono" id="xmr-amount"></strong> XMR to:</p>
                 <textarea class="textarea" id="xmr-address" rows="3" readonly aria-label="Monero address"></textarea>
                 <div class="row">
-                  <button class="btn" id="btn-copy-xmr" type="button">Copy address</button>
+                  <button class="copy-icon" id="btn-copy-xmr" type="button" aria-label="Copy address" title="Copy address"></button>
                   <button class="btn" id="btn-check-xmr" type="button">Check payment</button>
                 </div>
               </div>
@@ -119,9 +128,8 @@
             </div>
 
             <div class="pay-panel hidden" role="tabpanel" id="pay-mail" aria-labelledby="tab-mail">
-              <p>Write your account number on a piece of paper and post it with cash. Time is added when the envelope arrives.</p>
-              <p class="big-number" id="mail-number"></p>
-              <p><a href="/pricing#mail">Rates, the postal address and the first-time rule</a></p>
+              <p>Cash by mail is planned. Please wait until the postal address is published before sending an envelope.</p>
+              <p><a href="/pricing#mail">Planned rates and mailing details</a></p>
             </div>
           </div>
         </section>
@@ -143,7 +151,7 @@
                   <textarea class="textarea" id="wg-conf-text" rows="11" readonly aria-label="WireGuard config"></textarea>
                   <div class="row">
                     <button class="btn primary" id="btn-download-conf" type="button">Download no-osl-01.conf</button>
-                    <button class="btn" id="btn-copy-conf" type="button">Copy config</button>
+                    <button class="copy-icon" id="btn-copy-conf" type="button" aria-label="Copy config" title="Copy config"></button>
                   </div>
                 </div>
                 <div class="qr"><canvas id="wg-qr-canvas" width="240" height="240"></canvas></div>

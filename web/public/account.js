@@ -16,7 +16,6 @@ function render() {
 
 	$("acct-short").textContent = `ending ${session.number.slice(-4)}`;
 	$("acct-display").textContent = formatAccountNumber(session.number);
-	$("mail-number").textContent = formatAccountNumber(session.number);
 	$("acct-badge").replaceChildren(
 		account.active ? el("span", "Active", "badge active") : el("span", "No time left", "badge unpaid"),
 	);
@@ -99,7 +98,7 @@ $("btn-create-account").addEventListener("click", async () => {
 	}
 });
 
-$("btn-copy-account").addEventListener("click", (e) => copy(e.target, $("new-account-box").dataset.raw));
+$("btn-copy-account").addEventListener("click", (e) => copy(e.currentTarget, $("new-account-box").dataset.raw, $("new-account-number")));
 $("btn-use-account").addEventListener("click", () =>
 	signIn($("new-account-box").dataset.raw).catch((err) => setMsg($("signin-msg"), err.message, "error")),
 );
@@ -187,7 +186,7 @@ async function createInvoice(plan) {
 	}
 }
 
-$("btn-copy-bolt11").addEventListener("click", (e) => copy(e.target, $("ln-bolt11").value));
+$("btn-copy-bolt11").addEventListener("click", (e) => copy(e.currentTarget, $("ln-bolt11").value, $("ln-bolt11")));
 $("btn-check-invoice").addEventListener("click", checkInvoice);
 
 /* Monero */
@@ -229,7 +228,7 @@ async function createXmr(plan) {
 	}
 }
 
-$("btn-copy-xmr").addEventListener("click", (e) => copy(e.target, $("xmr-address").value));
+$("btn-copy-xmr").addEventListener("click", (e) => copy(e.currentTarget, $("xmr-address").value, $("xmr-address")));
 $("btn-check-xmr").addEventListener("click", checkXmr);
 
 function planButtons(container, plans, label, onClick) {
@@ -322,7 +321,7 @@ $("btn-download-conf").addEventListener("click", () => {
 	a.click();
 	URL.revokeObjectURL(url);
 });
-$("btn-copy-conf").addEventListener("click", (e) => copy(e.target, lastConf));
+$("btn-copy-conf").addEventListener("click", (e) => copy(e.currentTarget, lastConf, $("wg-conf-text")));
 
 /* Start */
 
@@ -333,8 +332,7 @@ async function init() {
 		.catch(() => {});
 	api("/v1/monero/plans")
 		.then((d) => {
-			planButtons($("xmr-plans"), d.plans, (p) => `${p.xmr} XMR`, createXmr);
-			if (!d.monero_enabled) setMsg($("xmr-msg"), "Monero payments open at launch.");
+			if (d.monero_enabled) planButtons($("xmr-plans"), d.plans, (p) => `${p.xmr} XMR`, createXmr);
 		})
 		.catch(() => {});
 

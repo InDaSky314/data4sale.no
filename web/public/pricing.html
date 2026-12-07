@@ -4,8 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pricing | nodata4sale</title>
-  <meta name="description" content="Pay for nodata4sale with Bitcoin Lightning, Monero, a voucher or cash by mail." />
+  <meta name="description" content="Pay for nodata4sale with Bitcoin Lightning or prepaid vouchers. Monero and cash by mail are planned." />
   <link rel="stylesheet" href="/style.css" />
+  <link id="light-theme" rel="stylesheet" href="/light.css" media="(prefers-color-scheme: light)" />
+  <script src="/theme.js"></script>
 </head>
 <body>
   <header class="taskbar">
@@ -18,6 +20,13 @@
         <a href="/account">Account</a>
       </nav>
       <span class="tray">Beta</span>
+      <label class="theme-picker" hidden>Theme
+        <select id="theme-choice">
+          <option value="system">System</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </label>
     </div>
   </header>
 
@@ -26,7 +35,7 @@
       <h1 class="page-title">Pricing</h1>
       <p class="page-lead">Pay however keeps you most private. Time is added to your account number and you can top up whenever you like. Nothing renews by itself.</p>
 
-      <section class="window">
+      <section class="reading-section">
         <h2 class="titlebar">Bitcoin Lightning</h2>
         <div class="window-body">
           <p>Pay an invoice from any Lightning wallet. Time is added within seconds.</p>
@@ -39,7 +48,7 @@
         </div>
       </section>
 
-      <section class="window">
+      <section class="reading-section">
         <h2 class="titlebar">Monero (planned)</h2>
         <div class="window-body">
           <p>Not active yet during beta. When enabled, we will give you a one-time address and add time after one confirmation.</p>
@@ -53,7 +62,7 @@
         </div>
       </section>
 
-      <section class="window" id="mail">
+      <section class="reading-section" id="mail">
         <h2 class="titlebar">Cash by mail (planned)</h2>
         <div class="window-body">
           <p>Not active yet — we'll publish a PO box address here once mail-in cash opens. Don't mail anything until an address is posted.</p>
@@ -72,21 +81,23 @@
           <p>Send a currency we've never received before and we'll add a month, whatever the amount. One note or coin from anywhere counts, old or new, as long as it's real money somewhere. It then goes on the wall below with the date it arrived.</p>
           <p>A currency already on the wall that isn't in the table above can't buy time. We can't send it back either, because we don't know who sent it. Check the wall before you post.</p>
 
-          <h3>The wall</h3>
-          <ul class="chips" id="mail-wall"><li>Loading.</li></ul>
+          <section class="currency-wall" id="wall" aria-labelledby="wall-title">
+            <h3 id="wall-title">The wall</h3>
+            <ul id="mail-wall"><li>Loading currencies.</li></ul>
+          </section>
 
           <p class="small muted">Post at your own risk: we can only credit envelopes that arrive. Posting cash may be restricted by your postal service.</p>
         </div>
       </section>
 
-      <section class="window">
+      <section class="reading-section">
         <h2 class="titlebar">Vouchers</h2>
         <div class="window-body">
           <p>A 16-character code for a set number of days. Redeem it on the <a href="/account">account page</a>. Each code works once and is deleted when used.</p>
         </div>
       </section>
 
-      <section class="window">
+      <section class="reading-section">
         <h2 class="titlebar">Refunds</h2>
         <div class="window-body">
           <p>You can cancel within 14 days of paying. Because we don't know who you are, a refund needs your account number and a way to pay you back. The <a href="/terms#withdrawal">terms</a> explain how it works.</p>

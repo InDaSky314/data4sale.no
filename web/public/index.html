@@ -6,6 +6,8 @@
   <title>nodata4sale: WireGuard VPN in Oslo</title>
   <meta name="description" content="A WireGuard VPN in Oslo. A 16-digit account number instead of an email and password, and no logs of what you do." />
   <link rel="stylesheet" href="/style.css" />
+  <link id="light-theme" rel="stylesheet" href="/light.css" media="(prefers-color-scheme: light)" />
+  <script src="/theme.js"></script>
 </head>
 <body>
   <header class="taskbar">
@@ -18,6 +20,13 @@
         <a href="/account">Account</a>
       </nav>
       <span class="tray">Beta</span>
+      <label class="theme-picker" hidden>Theme
+        <select id="theme-choice">
+          <option value="system">System</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </label>
     </div>
   </header>
 
@@ -25,52 +34,34 @@
     <div class="wrap">
       <section class="hero">
         <div class="hero-copy">
-          <p class="hero-kicker">OSLO, NORWAY &middot; WIREGUARD VPN &middot; OPEN BETA</p>
           <h1>Your data is <em class="hero-italic">not for sale.</em></h1>
           <p class="hero-sub">A WireGuard VPN in Oslo. You get a random 16-digit account number instead of an email and password, and we keep no record of what you do online.</p>
-          <div class="compat-strip" aria-label="Compatible platforms">
-            <span class="compat-label">COMPATIBLE WITH:</span>
-            <a class="compat-item" href="/setup">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4.5 10.8 3.4v7.9H3V4.5zm8.9-1.3L21 2v9.3h-9.1V3.2zM3 12.6h7.8v7.9L3 19.4v-6.8zm8.9 0H21V22l-9.1-1.3v-8.1z"/></svg>
-              <span>Windows</span>
-            </a>
-            <a class="compat-item" href="/setup">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.8-3.5.8-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.4-1.6 2.8-.4 7 1.1 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7 0-.1-2.3-.9-2.3-3.7zM14.1 5.9c.6-.8 1.1-1.9 1-3-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>
-              <span>macOS</span>
-            </a>
-            <a class="compat-item" href="/setup#linux">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-2.2 0-3.8 1.7-3.8 4.2 0 1 .2 2 .5 2.8-1.4 1.4-2.5 3.4-2.7 5.5-.1 1.3.4 2.5 1.3 3.2-.6.4-1.1 1-1.1 1.7 0 1 1.1 1.6 2.6 1.6 1.2 0 2.2-.4 2.8-1h.8c.6.6 1.6 1 2.8 1 1.5 0 2.6-.6 2.6-1.6 0-.7-.5-1.3-1.1-1.7.9-.7 1.4-1.9 1.3-3.2-.2-2.1-1.3-4.1-2.7-5.5.3-.8.5-1.8.5-2.8C15.8 3.7 14.2 2 12 2zm-1.4 3.8a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6zm2.8 0a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6zM12 7.8c.9 0 1.6.4 1.6.8s-.7.8-1.6.8-1.6-.4-1.6-.8.7-.8 1.6-.8zm0 3.2c1.8 0 3.2 2 3.2 4.5 0 1.6-.8 2.8-2 3.2h-2.4c-1.2-.4-2-1.6-2-3.2 0-2.5 1.4-4.5 3.2-4.5z"/></svg>
-              <span>Linux</span>
-            </a>
-            <a class="compat-item" href="/setup">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.8-3.5.8-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.4-1.6 2.8-.4 7 1.1 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7 0-.1-2.3-.9-2.3-3.7zM14.1 5.9c.6-.8 1.1-1.9 1-3-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>
-              <span>iOS</span>
-            </a>
-            <a class="compat-item" href="/setup">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 8.5 5.9 5.8a.6.6 0 1 1 1-.6l1.7 2.8a7.4 7.4 0 0 1 6.8 0l1.7-2.8a.6.6 0 1 1 1 .6l-1.6 2.7A7 7 0 0 1 19 14H5a7 7 0 0 1 2.5-5.5zM9.2 11a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm5.6 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM5 15.2h14v2.3A2.5 2.5 0 0 1 16.5 20h-9A2.5 2.5 0 0 1 5 17.5v-2.3z"/></svg>
-              <span>Android</span>
-            </a>
-            <a class="compat-item" href="/setup">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5.2 3.4 9.7 8 11 4.6-1.3 8-5.8 8-11V5l-8-3z"/><path d="M9 12.5 11 14.5 15.5 10"/></svg>
-              <span>WireGuard</span>
-            </a>
-          </div>
         </div>
 
         <div class="window">
-          <h2 class="titlebar">Get started (Beta)</h2>
+          <h2 class="titlebar">Get started (Open Beta)</h2>
           <div class="window-body">
             <p>No email, no waitlist. Generate a 16-digit account number, top up with Bitcoin Lightning or a voucher, and connect in under a minute.</p>
-            <div class="btn-row">
+            <div class="row">
               <a class="btn primary" href="/account">Create account number</a>
               <a class="btn" href="/setup">Setup guide</a>
             </div>
             <p class="small muted">Every account can also vote on the <a href="/locations">next server location</a>.</p>
           </div>
         </div>
+        <div class="compat-strip" aria-label="Works on">
+          <span class="compat-label">Works on</span>
+          <a class="compat-item" href="/setup#install"><span class="icon i-windows" aria-hidden="true"></span>Windows</a>
+          <a class="compat-item" href="/setup#install"><span class="icon i-apple" aria-hidden="true"></span>macOS</a>
+          <a class="compat-item" href="/setup#install"><span class="icon i-apple" aria-hidden="true"></span>iOS</a>
+          <a class="compat-item" href="/setup#install"><span class="icon i-android" aria-hidden="true"></span>Android</a>
+          <a class="compat-item" href="/setup#linux"><span class="icon i-linux" aria-hidden="true"></span>Linux</a>
+          <a class="compat-item" href="/setup#install"><span class="icon i-openwrt" aria-hidden="true"></span>Routers</a>
+          <a class="compat-item" href="/setup#install"><span class="icon i-wireguard" aria-hidden="true"></span>WireGuard</a>
+        </div>
       </section>
 
-      <section class="window">
+      <section class="reading-section">
         <h2 class="titlebar">nodata4sale properties</h2>
         <div class="window-body">
           <dl class="props">
@@ -93,7 +84,7 @@
       </section>
 
       <div class="cols">
-        <section class="window">
+        <section class="reading-section">
           <h2 class="titlebar">How it works</h2>
           <div class="window-body">
             <ol class="steps">
@@ -105,7 +96,7 @@
           </div>
         </section>
 
-        <section class="window">
+        <section class="reading-section">
           <h2 class="titlebar">Next location</h2>
           <div class="window-body">
             <p>Every account gets one vote. When a city reaches its goal, we open a server there.</p>
@@ -115,7 +106,7 @@
         </section>
       </div>
 
-      <section class="window">
+      <section class="reading-section">
         <h2 class="titlebar">Questions</h2>
         <div class="window-body">
           <details>

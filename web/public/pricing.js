@@ -31,10 +31,21 @@ api("/v1/mail")
 			$("mail-address").replaceChildren(...d.address.map((line) => el("p", line)));
 		}
 		rows($("mail-rates"), d.accepted.map((c) => [`${c.name} (${c.code})`, `${c.per_month} ${c.code}`]));
+		if (!d.address?.length) {
+			$("mail-wall").replaceChildren(el("li", "The collection opens with cash by mail."));
+			return;
+		}
 		$("mail-wall").replaceChildren(
 			...(d.seen.length
-				? d.seen.map((c) => el("li", `${c.name}, ${c.first_seen}`))
-				: [el("li", "Empty so far. Your envelope could be the first.")]),
+				? d.seen.map((c) => {
+					const entry = el("li");
+					entry.append(el("strong", c.name), el("span", c.first_seen));
+					return entry;
+				})
+				: [el("li", "No currencies received yet.")]),
 		);
 	})
-	.catch(() => failed($("mail-rates")));
+	.catch(() => {
+		failed($("mail-rates"));
+		$("mail-wall").replaceChildren(el("li", "The currency list could not be loaded."));
+	});
