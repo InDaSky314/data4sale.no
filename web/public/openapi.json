@@ -208,6 +208,55 @@
         }
       }
     },
+    "/v1/plans": {
+      "get": {
+        "operationId": "listPlans",
+        "summary": "Available Lightning top-up plans",
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      }
+    },
+    "/v1/invoices": {
+      "post": {
+        "operationId": "createInvoice",
+        "summary": "Create a Bitcoin Lightning invoice",
+        "security": [{ "account": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["plan"],
+                "properties": { "plan": { "type": "string", "enum": ["1d", "7d", "30d"] } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/invoices/{payment_hash}": {
+      "get": {
+        "operationId": "checkInvoice",
+        "summary": "Check Lightning invoice settlement and credit account",
+        "security": [{ "account": [] }],
+        "parameters": [
+          { "name": "payment_hash", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "pending, paid, or expired" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/v1/relays": {
       "get": {
         "operationId": "listRelays",

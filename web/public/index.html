@@ -118,25 +118,48 @@
           <div id="unpaid-banner" class="notice hidden">
             <div class="notice-title">Account has no paid time</div>
             <p class="small">
-              Redeem a prepaid voucher below to add time. Automated Bitcoin Lightning (L402) top-ups are coming next.
-              Never send your 16-digit account number over email.
+              Add time below using Bitcoin Lightning or a prepaid voucher. Never send your 16-digit account number over email.
             </p>
           </div>
 
-          <div class="sunken info-card">
-            <h3>Add time with a voucher</h3>
-            <div class="input-row">
-              <input
-                id="voucher-input"
-                class="input mono"
-                type="text"
-                autocomplete="off"
-                placeholder="XXXX-XXXX-XXXX-XXXX"
-                maxlength="24"
-              />
-              <button id="btn-redeem-voucher" class="btn" type="button">Redeem voucher</button>
+          <div class="split">
+            <div class="sunken info-card">
+              <h3>Add time with Bitcoin Lightning</h3>
+              <p class="small muted">Instant top-up. Paid invoices are deleted immediately after crediting.</p>
+              <div class="btn-row">
+                <button class="btn" type="button" data-plan="1d">1 day (500 sats)</button>
+                <button class="btn" type="button" data-plan="7d">7 days (1,500 sats)</button>
+                <button class="btn" type="button" data-plan="30d">30 days (4,500 sats)</button>
+              </div>
+              <div id="ln-msg" class="msg"></div>
+              <div id="ln-invoice-box" class="hidden">
+                <div class="qr-box">
+                  <canvas id="ln-qr-canvas" width="210" height="210"></canvas>
+                </div>
+                <textarea id="ln-bolt11" class="textarea mono sunken" rows="3" readonly></textarea>
+                <div class="btn-row">
+                  <button id="btn-copy-bolt11" class="btn" type="button">Copy invoice</button>
+                  <button id="btn-check-invoice" class="btn" type="button">Check payment</button>
+                </div>
+              </div>
             </div>
-            <div id="voucher-msg" class="msg"></div>
+
+            <div class="sunken info-card">
+              <h3>Add time with a voucher</h3>
+              <p class="small muted">One-time 16-character code. Deleted immediately after redemption.</p>
+              <div class="input-row">
+                <input
+                  id="voucher-input"
+                  class="input mono"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="XXXX-XXXX-XXXX-XXXX"
+                  maxlength="24"
+                />
+                <button id="btn-redeem-voucher" class="btn" type="button">Redeem</button>
+              </div>
+              <div id="voucher-msg" class="msg"></div>
+            </div>
           </div>
 
           <div class="split">

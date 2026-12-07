@@ -167,14 +167,18 @@ $("account-input").addEventListener("keydown", (e) => {
 });
 
 $("btn-signout").addEventListener("click", () => {
+	stopLnPoll();
+	lnPaymentHash = "";
 	state.account = null;
 	state.accountNumber = "";
 	sessionStorage.removeItem("d4s_account");
 	$("account-input").value = "";
 	$("voucher-input").value = "";
+	$("ln-invoice-box").classList.add("hidden");
 	$("config-output-box").classList.add("hidden");
 	setMsg($("device-msg"), "");
 	setMsg($("voucher-msg"), "");
+	setMsg($("ln-msg"), "");
 	renderAccount();
 });
 
@@ -204,6 +208,74 @@ $("btn-redeem-voucher").addEventListener("click", handleRedeemVoucher);
 $("voucher-input").addEventListener("keydown", (e) => {
 	if (e.key === "Enter") handleRedeemVoucher();
 });
+
+/* Bitcoin Lightning top-up */
+let lnPollTimer = null;
+let lnPaymentHash = "";
+
+function stopLnPoll() {
+	if (lnPollTimer) {
+		clearInterval(lnPollTimer);
+		lnPollTimer = null;
+	}
+}
+
+async function pollInvoiceOnce() {
+	if (!lnPaymentHash || !state.accountNumber) return;
+	const msg = $("ln-msg");
+	try {
+		const res = await api(`/v1/invoices/${encodeURIComponent(lnPaymentHash)}`);
+		if (res.status === "paid") {
+			stopLnPoll();
+			lnPaymentHash = "";
+			$("ln-invoice-box").classList.add("hidden");
+			setMsg(msg, `Payment confirmed. Added ${res.days_added || ""} days.`, "ok");
+			await loadAccount(state.accountNumber);
+		} else if (res.status === "expired") {
+			stopLnPoll();
+			lnPaymentHash = "";
+			$("ln-invoice-box").classList.add("hidden");
+			setMsg(msg, "Invoice expired. Generate a new one to pay.", "error");
+		}
+	} catch (err) {
+		setMsg(msg, err.message, "error");
+	}
+}
+
+async function handleCreateInvoice(planId) {
+	const msg = $("ln-msg");
+	stopLnPoll();
+	setMsg(msg, "Creating Lightning invoice...");
+	try {
+		const inv = await api("/v1/invoices", {
+			method: "POST",
+			body: JSON.stringify({ plan: planId }),
+		});
+		lnPaymentHash = inv.payment_hash;
+		$("ln-bolt11").value = inv.bolt11;
+		renderQrToCanvas($("ln-qr-canvas"), inv.bolt11.toUpperCase(), 3);
+		$("ln-invoice-box").classList.remove("hidden");
+		setMsg(msg, `Scan or copy to pay ${inv.amount_sats} sats for ${inv.days} day(s). Waiting for payment...`);
+		lnPollTimer = setInterval(pollInvoiceOnce, 3000);
+	} catch (err) {
+		$("ln-invoice-box").classList.add("hidden");
+		setMsg(msg, err.message, "error");
+	}
+}
+
+document.querySelectorAll("[data-plan]").forEach((btn) => {
+	btn.addEventListener("click", () => handleCreateInvoice(btn.dataset.plan));
+});
+
+$("btn-copy-bolt11").addEventListener("click", async () => {
+	const val = $("ln-bolt11").value;
+	if (!val) return;
+	await navigator.clipboard.writeText(val);
+	$("btn-copy-bolt11").textContent = "Copied";
+	setTimeout(() => ($("btn-copy-bolt11").textContent = "Copy invoice"), 1500);
+});
+
+$("btn-check-invoice").addEventListener("click", pollInvoiceOnce);
 
 async function handleGenAndRegister() {
 	const msg = $("device-msg");

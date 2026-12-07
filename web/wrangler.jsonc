@@ -29,6 +29,14 @@
     { "name": "AUTH_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
   ],
 
+  // phoenixd (Lightning) on the Helsinki VPS, reached privately over Cloudflare Tunnel
+  // "phoenixd-hel" via Workers VPC. No public hostname; phoenixd listens on 127.0.0.1:9740.
+  // Call it as env.PHOENIX.fetch("http://127.0.0.1:9740/createinvoice", ...) with Basic auth
+  // using PHOENIX_LIMITED (the receive-only password). Never give the Worker the full password.
+  "vpc_services": [
+    { "binding": "PHOENIX", "service_id": "01a24dd4-13b5-73a2-b5f2-728c56671db8" }
+  ],
+
   // Daily: delete accounts 90 days after their paid time ran out
   "triggers": { "crons": ["17 3 * * *"] }
 
@@ -36,5 +44,7 @@
   //   ACCOUNT_HMAC_KEY   key for hashing account numbers and voucher codes
   //   RELAY_TOKENS       comma-separated tokens, one per VPN server
   //   ADMIN_TOKEN        bearer token for POST /admin/v1/vouchers
+  //   COINOS_TOKEN       Coinos API bearer token (used when set; zero channel startup cost)
+  //   PHOENIX_LIMITED    phoenixd http-password-limited-access (fallback when COINOS_TOKEN is unset)
   // Local: web/.dev.vars (not committed). Deployed: npx wrangler secret put <NAME>
 }

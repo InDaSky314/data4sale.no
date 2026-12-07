@@ -1,6 +1,7 @@
 import { authenticate, createAccount, deleteExpiredAccounts, getAccount } from "./accounts";
 import { registerDevice, removeDevice } from "./devices";
 import { error, json } from "./http";
+import { checkInvoice, createInvoice, deleteExpiredInvoices, listPlans } from "./lightning";
 import { listPeers } from "./relay";
 import { listRelays } from "./servers";
 import { createVouchers, redeemVoucher } from "./vouchers";
@@ -17,6 +18,9 @@ export default {
 
 			case "GET /v1/relays":
 				return listRelays();
+
+			case "GET /v1/plans":
+				return listPlans(env);
 
 			case "POST /v1/accounts":
 				return createAccount(request, env);
@@ -36,11 +40,22 @@ export default {
 				return account instanceof Response ? account : redeemVoucher(request, account, env);
 			}
 
+			case "POST /v1/invoices": {
+				const account = await authenticate(request, env);
+				return account instanceof Response ? account : createInvoice(request, account, env);
+			}
+
 			case "POST /admin/v1/vouchers":
 				return createVouchers(request, env);
 
 			case "GET /relay/v1/peers":
 				return listPeers(request, env);
+		}
+
+		if (request.method === "GET" && url.pathname.startsWith("/v1/invoices/")) {
+			const account = await authenticate(request, env);
+			if (account instanceof Response) return account;
+			return checkInvoice(url.pathname.slice("/v1/invoices/".length), account, env);
 		}
 
 		if (request.method === "DELETE" && url.pathname.startsWith("/v1/devices/")) {
@@ -54,5 +69,6 @@ export default {
 
 	async scheduled(_controller, env): Promise<void> {
 		await deleteExpiredAccounts(env);
+		await deleteExpiredInvoices(env);
 	},
 } satisfies ExportedHandler<Env>;
