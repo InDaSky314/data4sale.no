@@ -3,6 +3,9 @@
   "name": "data4sale",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+  "routes": [
+    { "pattern": "nodata4sale.com", "custom_domain": true }
+  ],
 
   // Website files; API paths always go to the Worker
   "assets": {
@@ -17,8 +20,7 @@
     {
       "binding": "DB",
       "database_name": "data4sale",
-      // Placeholder for local development; replaced by the real ID from `wrangler d1 create`
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "09cefb3a-86d6-4f59-97f8-3f23b675618c",
       "migrations_dir": "migrations"
     }
   ],
