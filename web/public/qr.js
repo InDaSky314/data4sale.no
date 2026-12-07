@@ -1,4 +1,4 @@
-// QR code encoder: byte mode, error correction level L, versions 1 to 14. Draws to a <canvas>.
+// QR code encoder: byte mode, error correction level L, versions 1 to 20. Draws to a <canvas>.
 
 // [totalDataCodewords, ecCodewordsPerBlock, numBlocksGroup1, dataPerBlockG1, numBlocksGroup2, dataPerBlockG2]
 const VERSION_TABLE = [
@@ -17,6 +17,12 @@ const VERSION_TABLE = [
 	[370, 24, 2, 92, 2, 93],
 	[428, 26, 4, 107, 0, 0],
 	[461, 30, 3, 115, 1, 116],
+	[523, 22, 5, 87, 1, 88],
+	[589, 24, 5, 98, 1, 99],
+	[647, 28, 1, 107, 5, 108],
+	[721, 30, 5, 120, 1, 121],
+	[795, 28, 3, 113, 4, 114],
+	[861, 28, 3, 107, 5, 108],
 ];
 
 const ALIGN_POS = [
@@ -35,6 +41,12 @@ const ALIGN_POS = [
 	[6, 32, 58],
 	[6, 34, 62],
 	[6, 26, 46, 66],
+	[6, 26, 48, 70],
+	[6, 26, 50, 74],
+	[6, 30, 54, 78],
+	[6, 30, 56, 82],
+	[6, 30, 58, 86],
+	[6, 34, 62, 90],
 ];
 
 // GF(256) with primitive polynomial 0x11d
