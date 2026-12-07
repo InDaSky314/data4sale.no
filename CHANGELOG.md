@@ -9,7 +9,7 @@
 |---|---|---|
 | A | Altbier | German copper-colored ale |
 | B | Bock | Strong, malty German lager |
-| C | Cask | Unfiltered, naturally conditioned ale (or Chicha, a traditional fermented maize beer) |
+| C | Cask | Unfiltered, naturally conditioned ale |
 | D | Doppelbock | Extra-rich, heavy German lager |
 | E | Eisbock | Freeze-concentrated strong German lager |
 | F | Framboise | Raspberry-fermented Belgian lambic |
