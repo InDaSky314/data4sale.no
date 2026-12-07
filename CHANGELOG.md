@@ -3,7 +3,42 @@
 `nodata4sale` uses [Semantic Versioning](https://semver.org/).
 
 - **`0.x` (Open Beta):** Named after beer brewing stages (`Grain`, `Mash`, `Wort`, `Ferment`, `Condition`).
-- **`1.0+` (Stable):** Named alphabetically after beer styles, starting with **`v1.0.0 "Altbier"`** (`Baltic Porter`, `Czech Pils`, `Doppelbock`, …).
+- **`1.0+` (Stable):** Named alphabetically after beer styles, starting with **`v1.0.0 "Altbier"`**. Each release takes the next name:
+
+| | Name | Style |
+|---|---|---|
+| A | Altbier | German copper-colored ale |
+| B | Bock | Strong, malty German lager |
+| C | Cask | Unfiltered, naturally conditioned ale (or Chicha, a traditional fermented maize beer) |
+| D | Doppelbock | Extra-rich, heavy German lager |
+| E | Eisbock | Freeze-concentrated strong German lager |
+| F | Framboise | Raspberry-fermented Belgian lambic |
+| G | Gose | Tart, salted German wheat beer |
+| H | Hefeweizen | Unfiltered German wheat beer |
+| I | Imperial | High-strength variant, such as Imperial Stout or IPA |
+| J | Jopenbier | Historic strong dark beer from Gdańsk |
+| K | Kölsch | Crisp, pale German hybrid beer |
+| L | Lambic | Wild-fermented Belgian sour beer |
+| M | Märzen | Toasty German Oktoberfest lager |
+| N | NEIPA | New England IPA: juicy, hazy, hop-forward ale |
+| O | Oktoberfest | Traditional amber German festival lager |
+| P | Pilsner | Crisp, golden, hop-forward lager |
+| Q | Quadrupel | Dark, high-strength Trappist ale |
+| R | Rauchbier | German smoked-malt beer |
+| S | Saison | Dry, peppery Belgian farmhouse ale |
+| T | Tripel | Strong, golden, spicy Belgian ale |
+| U | Urtyp | Traditional "original type" German or Czech lager |
+| V | Vienna | Smooth, reddish-amber lager |
+| W | Witbier | Spiced Belgian wheat beer |
+| X | XPA | Extra Pale Ale |
+| Y | Yule | Traditional spiced winter holiday ale |
+| Z | Zwickelbier | Unfiltered, unpasteurized German cellar lager |
+
+To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page:
+
+```bash
+sed -i 's/v0.4.0 Ferment/v0.5.0 Condition/' web/public/*.html
+```
 
 ---
 
