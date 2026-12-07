@@ -213,3 +213,52 @@ async function start() {
 }
 
 start().catch(() => setMsg($("vote-msg"), "Locations didn't load. Reload the page to try again.", "error"));
+
+// Mouse-reactive parallax tilt + luminous cursor spotlight (neverjustabuilding.org inspired)
+(() => {
+	const mapEl = $("map");
+	const stage = $("map-stage");
+	const glow = $("map-glow");
+	if (!mapEl || !stage || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+	let targetX = 0;
+	let targetY = 0;
+	let curX = 0;
+	let curY = 0;
+	let raf = 0;
+
+	function animate() {
+		curX += (targetX - curX) * 0.1;
+		curY += (targetY - curY) * 0.1;
+		const rx = (-curY * 6).toFixed(2);
+		const ry = (curX * 7).toFixed(2);
+		const tx = (-curX * 10).toFixed(2);
+		const ty = (-curY * 10).toFixed(2);
+		stage.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translate3d(${tx}px, ${ty}px, 0) scale(1.03)`;
+		if (Math.abs(targetX - curX) > 0.002 || Math.abs(targetY - curY) > 0.002) {
+			raf = requestAnimationFrame(animate);
+		} else {
+			raf = 0;
+		}
+	}
+
+	mapEl.addEventListener("pointermove", (e) => {
+		const rect = mapEl.getBoundingClientRect();
+		const nx = (e.clientX - rect.left) / rect.width;
+		const ny = (e.clientY - rect.top) / rect.height;
+		targetX = (nx - 0.5) * 2;
+		targetY = (ny - 0.5) * 2;
+		if (glow) {
+			glow.style.opacity = "1";
+			glow.style.background = `radial-gradient(240px circle at ${(nx * 100).toFixed(1)}% ${(ny * 100).toFixed(1)}%, rgb(165 180 252 / 0.22), transparent 70%)`;
+		}
+		if (!raf) raf = requestAnimationFrame(animate);
+	});
+
+	mapEl.addEventListener("pointerleave", () => {
+		targetX = 0;
+		targetY = 0;
+		if (glow) glow.style.opacity = "0";
+		if (!raf) raf = requestAnimationFrame(animate);
+	});
+})();
