@@ -6,7 +6,7 @@
 [NetDev]
 Name=wg0
 Kind=wireguard
-Description=data4sale WireGuard
+Description=nodata4sale WireGuard
 
 [WireGuard]
 ListenPort=51820

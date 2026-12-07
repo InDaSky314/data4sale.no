@@ -1,7 +1,7 @@
 # nd4sd: keeps wg0's peers in step with the account API. Managed in the repo; edit there.
 
 [Unit]
-Description=data4sale WireGuard peer sync (nd4sd)
+Description=nodata4sale WireGuard peer sync (nd4sd)
 After=network-online.target systemd-networkd.service
 Wants=network-online.target
 
