@@ -1,10 +1,13 @@
 import { authenticate, createAccount, deleteExpiredAccounts, getAccount } from "./accounts";
 import { registerDevice, removeDevice } from "./devices";
 import { error, json } from "./http";
-import { checkInvoice, createInvoice, deleteExpiredInvoices, listPlans } from "./lightning";
+import { checkInvoice, createInvoice, listPlans, sweepInvoices } from "./lightning";
 import { listPeers } from "./relay";
 import { listRelays } from "./servers";
 import { createVouchers, redeemVoucher } from "./vouchers";
+
+// Must match the second cron in wrangler.jsonc
+const INVOICE_SWEEP_CRON = "*/5 * * * *";
 
 export default {
 	async fetch(request, env): Promise<Response> {
@@ -67,8 +70,13 @@ export default {
 		return error(404, "not_found", `No route for ${route}`);
 	},
 
-	async scheduled(_controller, env): Promise<void> {
+	async scheduled(controller, env): Promise<void> {
+		if (controller.cron === INVOICE_SWEEP_CRON) {
+			// Credit Lightning payments even if the customer closed the page.
+			await sweepInvoices(env, true);
+			return;
+		}
+		await sweepInvoices(env, false);
 		await deleteExpiredAccounts(env);
-		await deleteExpiredInvoices(env);
 	},
 } satisfies ExportedHandler<Env>;

@@ -41,7 +41,9 @@ async function api(path, opts = {}) {
 	const res = await fetch(path, { ...opts, headers });
 	const data = await res.json().catch(() => ({}));
 	if (!res.ok) {
-		throw new Error(extractError(data, res.status));
+		const err = new Error(extractError(data, res.status));
+		err.status = res.status;
+		throw err;
 	}
 	return data;
 }
@@ -168,7 +170,7 @@ $("account-input").addEventListener("keydown", (e) => {
 
 $("btn-signout").addEventListener("click", () => {
 	stopLnPoll();
-	lnPaymentHash = "";
+	setLnPaymentHash("");
 	state.account = null;
 	state.accountNumber = "";
 	sessionStorage.removeItem("d4s_account");
@@ -211,7 +213,15 @@ $("voucher-input").addEventListener("keydown", (e) => {
 
 /* Bitcoin Lightning top-up */
 let lnPollTimer = null;
-let lnPaymentHash = "";
+// The open invoice's payment hash is kept in sessionStorage so a reload can pick it up.
+// The server also credits paid invoices on its own every few minutes.
+let lnPaymentHash = sessionStorage.getItem("d4s_ln_hash") || "";
+
+function setLnPaymentHash(hash) {
+	lnPaymentHash = hash;
+	if (hash) sessionStorage.setItem("d4s_ln_hash", hash);
+	else sessionStorage.removeItem("d4s_ln_hash");
+}
 
 function stopLnPoll() {
 	if (lnPollTimer) {
@@ -220,25 +230,37 @@ function stopLnPoll() {
 	}
 }
 
+function finishLnInvoice(text, kind) {
+	stopLnPoll();
+	setLnPaymentHash("");
+	$("ln-invoice-box").classList.add("hidden");
+	setMsg($("ln-msg"), text, kind);
+}
+
 async function pollInvoiceOnce() {
 	if (!lnPaymentHash || !state.accountNumber) return;
-	const msg = $("ln-msg");
 	try {
 		const res = await api(`/v1/invoices/${encodeURIComponent(lnPaymentHash)}`);
 		if (res.status === "paid") {
-			stopLnPoll();
-			lnPaymentHash = "";
-			$("ln-invoice-box").classList.add("hidden");
-			setMsg(msg, `Payment confirmed. Added ${res.days_added || ""} days.`, "ok");
+			finishLnInvoice(
+				res.days_added ? `Payment confirmed. Added ${res.days_added} days.` : "Payment confirmed.",
+				"ok",
+			);
 			await loadAccount(state.accountNumber);
 		} else if (res.status === "expired") {
-			stopLnPoll();
-			lnPaymentHash = "";
-			$("ln-invoice-box").classList.add("hidden");
-			setMsg(msg, "Invoice expired. Generate a new one to pay.", "error");
+			finishLnInvoice(
+				"Invoice expired. If you already paid it, the time is still added within a few minutes. Otherwise, create a new one.",
+				"error",
+			);
 		}
 	} catch (err) {
-		setMsg(msg, err.message, "error");
+		if (err.status === 404) {
+			// Already credited (for example by the server while this page was closed).
+			finishLnInvoice("This invoice is already settled. Your paid time below is up to date.", "ok");
+			await loadAccount(state.accountNumber).catch(() => {});
+		} else {
+			setMsg($("ln-msg"), err.message, "error");
+		}
 	}
 }
 
@@ -251,7 +273,7 @@ async function handleCreateInvoice(planId) {
 			method: "POST",
 			body: JSON.stringify({ plan: planId }),
 		});
-		lnPaymentHash = inv.payment_hash;
+		setLnPaymentHash(inv.payment_hash);
 		$("ln-bolt11").value = inv.bolt11;
 		renderQrToCanvas($("ln-qr-canvas"), inv.bolt11.toUpperCase(), 3);
 		$("ln-invoice-box").classList.remove("hidden");
@@ -404,6 +426,12 @@ async function init() {
 	if (state.accountNumber) {
 		try {
 			await loadAccount(state.accountNumber);
+			if (lnPaymentHash) {
+				// Reloaded while an invoice was open: check it again.
+				setMsg($("ln-msg"), "Checking your last Lightning invoice...");
+				await pollInvoiceOnce();
+				if (lnPaymentHash) lnPollTimer = setInterval(pollInvoiceOnce, 3000);
+			}
 		} catch {
 			state.accountNumber = "";
 			sessionStorage.removeItem("d4s_account");

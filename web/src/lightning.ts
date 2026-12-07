@@ -2,6 +2,12 @@ import { type Account, now } from "./accounts";
 import { error, json } from "./http";
 
 const INVOICE_TTL_SECS = 900; // 15 minutes
+// Unpaid invoices stay checkable this long after they expire, because a provider's own
+// invoice can outlive our 15 minutes (Coinos isn't given an expiry). The cron credits any
+// late payment it finds, then deletes rows older than this.
+const LATE_PAYMENT_GRACE_SECS = 7 * 86400;
+// Provider lookups per cron run, kept under the Workers subrequest limit.
+const SWEEP_BATCH = 40;
 
 export const PLANS = [
 	{ id: "1d", label: "1 day", days: 1, amount_sats: 500 },
@@ -19,6 +25,10 @@ function activeProvider(env: Env): Provider | null {
 	if (env.COINOS_TOKEN?.trim()) return "coinos";
 	if (env.PHOENIX_LIMITED?.trim() && env.PHOENIX) return "phoenixd";
 	return null;
+}
+
+function providerAvailable(provider: Provider, env: Env): boolean {
+	return provider === "coinos" ? Boolean(env.COINOS_TOKEN?.trim()) : Boolean(env.PHOENIX_LIMITED?.trim() && env.PHOENIX);
 }
 
 function phoenixAuthHeader(env: Env): string {
@@ -78,6 +88,7 @@ async function isProviderInvoicePaid(
 	expectedSats: number,
 	env: Env,
 ): Promise<boolean> {
+	if (!providerAvailable(provider, env)) return false;
 	if (provider === "coinos") {
 		const res = await fetch(`https://coinos.io/api/invoice/${encodeURIComponent(paymentHash)}`, {
 			headers: { Authorization: `Bearer ${env.COINOS_TOKEN.trim()}` },
@@ -94,6 +105,25 @@ async function isProviderInvoicePaid(
 	if (!res.ok) return false;
 	const data = (await res.json()) as { isPaid?: boolean; receivedSat?: number };
 	return Boolean(data.isPaid) && (data.receivedSat ?? expectedSats) >= expectedSats;
+}
+
+/**
+ * Credits a paid invoice exactly once. The extension and the delete run in one D1 batch
+ * (a single transaction), and the new paid_until is computed inside the database, so two
+ * invoices settling at once both count and a failure can't consume an invoice uncredited.
+ * Returns the days added, or null if the invoice was already credited.
+ */
+async function creditInvoice(paymentHash: string, env: Env): Promise<{ days: number; accountId: number } | null> {
+	const [, deleted] = await env.DB.batch([
+		env.DB.prepare(
+			`UPDATE accounts
+			 SET paid_until = max(paid_until, ?1) + (SELECT days FROM pending_invoices WHERE payment_hash = ?2) * 86400
+			 WHERE id = (SELECT account_id FROM pending_invoices WHERE payment_hash = ?2)`,
+		).bind(now(), paymentHash),
+		env.DB.prepare("DELETE FROM pending_invoices WHERE payment_hash = ? RETURNING days, account_id").bind(paymentHash),
+	]);
+	const row = (deleted.results as { days: number; account_id: number }[])[0];
+	return row ? { days: row.days, accountId: row.account_id } : null;
 }
 
 export function listPlans(env: Env): Response {
@@ -166,31 +196,20 @@ export async function checkInvoice(paymentHash: string, account: Account, env: E
 
 	const paid = await isProviderInvoicePaid(row.provider, row.payment_hash, row.amount_sats, env);
 	if (paid) {
-		// Atomic delete prevents double-crediting under concurrent polls.
-		const consumed = await env.DB.prepare(
-			"DELETE FROM pending_invoices WHERE payment_hash = ? AND account_id = ? RETURNING days",
-		)
-			.bind(row.payment_hash, account.id)
-			.first<{ days: number }>();
-
-		if (!consumed) {
-			return json({ status: "paid", already_credited: true });
+		const credited = await creditInvoice(row.payment_hash, env);
+		const fresh = await env.DB.prepare("SELECT paid_until FROM accounts WHERE id = ?")
+			.bind(account.id)
+			.first<{ paid_until: number }>();
+		const paidUntil = fresh?.paid_until ?? account.paid_until;
+		if (!credited) {
+			return json({ status: "paid", already_credited: true, paid_until: iso(paidUntil), active: paidUntil > now() });
 		}
-
-		const base = Math.max(account.paid_until, now());
-		const updated = base + consumed.days * 86400;
-		await env.DB.prepare("UPDATE accounts SET paid_until = ? WHERE id = ?").bind(updated, account.id).run();
-
-		return json({
-			status: "paid",
-			days_added: consumed.days,
-			paid_until: iso(updated),
-			active: true,
-		});
+		return json({ status: "paid", days_added: credited.days, paid_until: iso(paidUntil), active: paidUntil > now() });
 	}
 
+	// Not paid yet. Expired rows are kept (the cron deletes them later), so a payment that
+	// lands after our 15 minutes is still credited instead of lost.
 	if (row.expires_at <= now()) {
-		await env.DB.prepare("DELETE FROM pending_invoices WHERE payment_hash = ?").bind(row.payment_hash).run();
 		return json({ status: "expired" });
 	}
 
@@ -200,6 +219,34 @@ export async function checkInvoice(paymentHash: string, account: Account, env: E
 	});
 }
 
-export async function deleteExpiredInvoices(env: Env): Promise<void> {
-	await env.DB.prepare("DELETE FROM pending_invoices WHERE expires_at < ?").bind(now()).run();
+/**
+ * Cron: credit paid invoices without waiting for the customer's browser to ask, then
+ * delete unpaid ones once the grace period is over.
+ * recentOnly: the frequent run only looks at invoices that are new or just expired;
+ * the daily run looks at all of them before deleting.
+ */
+export async function sweepInvoices(env: Env, recentOnly: boolean): Promise<void> {
+	const t = now();
+	const since = recentOnly ? t - 3600 : 0;
+	const { results } = await env.DB.prepare(
+		"SELECT payment_hash, provider, amount_sats FROM pending_invoices WHERE expires_at > ? ORDER BY expires_at DESC LIMIT ?",
+	)
+		.bind(since, SWEEP_BATCH)
+		.all<{ payment_hash: string; provider: Provider; amount_sats: number }>();
+
+	for (const row of results) {
+		try {
+			if (await isProviderInvoicePaid(row.provider, row.payment_hash, row.amount_sats, env)) {
+				await creditInvoice(row.payment_hash, env);
+			}
+		} catch {
+			// Provider unreachable: try again on the next run.
+		}
+	}
+
+	if (!recentOnly) {
+		await env.DB.prepare("DELETE FROM pending_invoices WHERE expires_at < ?")
+			.bind(t - LATE_PAYMENT_GRACE_SECS)
+			.run();
+	}
 }

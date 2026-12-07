@@ -286,6 +286,7 @@
               <li>Aggregate daemon sync counts in RAM (for example: <code>+1 -0 ~0</code> peers synced, with no keys or IPs).</li>
               <li>Cloudflare edge handling for web/API requests (Worker observability is disabled; rate-limit counters live transiently in Cloudflare memory).</li>
               <li>Account database (D1): HMAC-SHA256 hash of your account number, expiry timestamp, and active WireGuard public keys — auto-deleted 90 days after expiry.</li>
+              <li>Lightning payments go to our <a href="https://coinos.io" rel="noopener">Coinos</a> wallet, which sees each payment's amount and time, never your account number. Our link between an invoice and your account is deleted the moment it's credited (unpaid invoices: 7 days after expiry).</li>
             </ul>
           </div>
         </div>

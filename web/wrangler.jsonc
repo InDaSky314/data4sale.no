@@ -37,8 +37,9 @@
     { "binding": "PHOENIX", "service_id": "01a24dd4-13b5-73a2-b5f2-728c56671db8" }
   ],
 
-  // Daily: delete accounts 90 days after their paid time ran out
-  "triggers": { "crons": ["17 3 * * *"] }
+  // Daily: delete accounts 90 days after their paid time ran out, and old unpaid invoices.
+  // Every 5 minutes: credit Lightning invoices that were paid (src/index.ts INVOICE_SWEEP_CRON).
+  "triggers": { "crons": ["17 3 * * *", "*/5 * * * *"] }
 
   // Secrets, not in this file:
   //   ACCOUNT_HMAC_KEY   key for hashing account numbers and voucher codes
