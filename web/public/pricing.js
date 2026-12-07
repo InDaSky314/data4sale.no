@@ -27,22 +27,24 @@ api("/v1/monero/plans")
 
 api("/v1/mail")
 	.then((d) => {
-		if (d.address) {
-			$("mail-address").replaceChildren(...d.address.map((line) => el("p", line)));
-		}
 		rows($("mail-rates"), d.accepted.map((c) => [`${c.name} (${c.code})`, `${c.per_month} ${c.code}`]));
+
+		const wall = $("mail-wall");
 		if (!d.address?.length) {
-			$("mail-wall").replaceChildren(el("li", "The collection opens with cash by mail."));
+			wall.replaceChildren(el("li", "The collection opens with cash by mail."));
 			return;
 		}
-		$("mail-wall").replaceChildren(
-			...(d.seen.length
-				? d.seen.map((c) => {
-					const entry = el("li");
-					entry.append(el("strong", c.name), el("span", c.first_seen));
-					return entry;
-				})
-				: [el("li", "No currencies received yet.")]),
+		$("mail-address").replaceChildren(...d.address.map((line) => el("p", line)));
+		if (!d.seen.length) {
+			wall.replaceChildren(el("li", "No currencies received yet."));
+			return;
+		}
+		wall.replaceChildren(
+			...d.seen.map((c) => {
+				const entry = el("li");
+				entry.append(el("strong", c.name), el("span", c.first_seen));
+				return entry;
+			}),
 		);
 	})
 	.catch(() => {

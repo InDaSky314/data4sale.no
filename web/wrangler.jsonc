@@ -16,7 +16,7 @@
     "run_worker_first": ["/health", "/v1/*", "/relay/*", "/admin/*"]
   },
 
-  // Cloudflare's request logging for this Worker stays off (see docs/PRIVACY.md)
+  // Cloudflare's request logging for this Worker stays off (see the privacy page, public/privacy.html)
   "observability": { "enabled": false },
 
   "d1_databases": [

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: draft plan for the proof of concept. Decisions still open are marked **Decision**.
+Status: proof of concept, live at nodata4sale.com but not open to users yet. Open questions are at the end.
 
 ## Principles
 
@@ -22,7 +22,7 @@ Status: draft plan for the proof of concept. Decisions still open are marked **D
    - registers public key  ────▶  account number → keys, paid-until     └─ nd4sd (Rust daemon)
    - builds .conf / QR locally          ▲                                      │
                                         └───── nd4sd fetches active keys ──────┘
- Agents ─────── MCP gateway (Worker) ──▶ Account API                          (outbound HTTPS only)
+ Agents and scripts ──────────────────▶ Account API                          (outbound HTTPS only)
 ```
 
 ## Components on the VPN server
@@ -30,7 +30,7 @@ Status: draft plan for the proof of concept. Decisions still open are marked **D
 | Component | What it does | Configured by |
 |---|---|---|
 | **wg0** | Kernel WireGuard on UDP 51820. Server address `10.64.0.1/16` and `fd64:da7a::1/64` | systemd-networkd files in `infra/etc/systemd/network/` (no `wg-quick`) |
-| **nftables** | Default-drop firewall, NAT for clients, abuse limits | `infra/etc/nftables.conf` (done) |
+| **nftables** | Default-drop firewall, NAT for clients, abuse limits | `infra/etc/nftables.conf` |
 | **unbound** | DNS resolver for clients, listening only on the tunnel addresses. No query logging, DNSSEC, QNAME minimisation | `infra/etc/unbound/unbound.conf.d/` |
 | **nd4sd** | Keeps wg0's peers in step with the account API (details below) | Static binary plus a systemd unit in `infra/` |
 
@@ -50,7 +50,7 @@ Peers are never written to a config file. nd4sd adds and removes them at runtime
 - **Each account has:** up to 5 public keys (devices), plus a paid-until date.
 - **Each key gets:** a fixed tunnel address (one IPv4 address from `10.64.0.0/16` and one IPv6 address from `fd64:da7a::/64`), assigned by the account API when it's registered.
 - **Making a config:** the website generates the keypair in the browser, sends only the public key, and builds the `.conf` file and QR code on the user's device.
-- **Agents (MCP):** use the same account API through the MCP gateway Worker.
+- **Agents:** use the same account API as the website (see `llms.txt` and `openapi.json`).
 
 **Decided: accounts and the website live on Cloudflare (Worker plus a database), never on a VPN server.** If we outgrow Cloudflare, they move to a dedicated account VPS. VPN servers only carry traffic.
 
@@ -58,14 +58,14 @@ Peers are never written to a config file. nd4sd adds and removes them at runtime
 
 VPN servers **pull**; the account side never connects to them.
 
-- **One read-only endpoint** on the account side: `GET /relay/v1/peers`. It returns the active peers as JSON (public key, tunnel IPv4, tunnel IPv6, `expires_at`). Built and tested locally.
+- **One read-only endpoint** on the account side: `GET /relay/v1/peers`. It returns the active peers as JSON (public key, tunnel IPv4, tunnel IPv6, `expires_at`).
 - Each VPN server has its own **relay token** (the `RELAY_TOKENS` secret, comma-separated), sent as `Authorization: Bearer`. A token can be revoked without touching the others.
 - **HTTPS only.** nd4sd checks the certificate normally.
 - **Nothing is reported back** about users. A VPN server can optionally report aggregate health (up, peer count) through the same channel later.
 
 Why pull: the account side holds no SSH keys or credentials for VPN servers. If it's ever compromised, the worst it can do is serve a wrong key list, which gives someone free VPN access but no shell on a server.
 
-The public API (website, key registration, MCP gateway) is a separate set of endpoints on the same Worker. It never reaches the VPN servers either.
+The public API (website and key registration) is a separate set of endpoints on the same Worker. It never reaches the VPN servers either.
 
 ## What data exists, where and for how long
 
@@ -102,8 +102,8 @@ The complete list once the build is finished. Anything not here shouldn't exist:
 
 1. **Base hardening** (done): SSH, firewall, kernel settings, logs in RAM.
 2. **Tunnel by hand** (done): wg0 via networkd plus unbound, one test peer added by hand. IPv4, IPv6, DNS leak and speed tests passed (about 77 Mbit/s down, 45 up).
-3. **nd4sd v0** (built, not yet running as a service): reads keys from a local JSON file or the API. Sync, idle wipe, address checks and the sandboxed service.
-4. **Account API and website** (built and tested locally): account numbers, key registration, browser-side config generation, then point nd4sd at the API.
+3. **nd4sd** (done, running): syncs peers from the API every minute, with idle wipe, address checks and a sandboxed service.
+4. **Account API and website** (done, live): account numbers, key registration and browser-side config generation.
 5. **Payments:** Lightning (built). Monero (built, needs a view-only wallet behind Workers VPC). Cash by mail through `POST /admin/v1/mail`.
 6. **Launch prep:** website with setup guide, waitlist, location voting, and draft privacy policy, terms, cookies and legal notice (built). Still to do: operator details, the legal checks (Norwegian IP retention, VAT, bookkeeping), a postal address, Monero prices.
 
@@ -139,7 +139,7 @@ Admin logs stay in RAM (journald). `wtmp` and `lastlog` record only our own SSH 
 
 ## Operating system: Debian now, Alpine later
 
-The proof of concept stays on Debian 13 until phase 4 works. After that, the plan is to move to **Alpine in diskless mode**:
+The server runs Debian 13 for now. The plan is to move to **Alpine in diskless mode**:
 - Alpine boots from a small read-only boot partition and runs entirely from RAM.
 - Configs come from an *apkovl*, a tarball unpacked over the RAM filesystem at boot. We'd build it from `infra/`, so the repo really is the server.
 - Packages come from a local cache on the boot partition.
@@ -155,10 +155,10 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 
 ## Web and account side (`web/`)
 
-- **TypeScript on a Cloudflare Worker, with a D1 database.** Rust stays on the VPN servers; TypeScript is native to Workers and has the best MCP support.
-- **API first, MCP on top.** One HTTP API with an OpenAPI spec serves the website, scripts and agents. The MCP server is a thin layer over the same functions.
-- **Agents follow the same key rule.** MCP tools take a public key that the agent generates itself; there's no tool that creates private keys on the server.
-- **Machine-friendly:** structured error codes (`{ "error": { "code", "message" } }`), idempotency keys on anything that creates or pays, clear rate limits, and `llms.txt`.
+- **TypeScript on a Cloudflare Worker, with a D1 database.** Rust stays on the VPN servers; TypeScript is native to Workers.
+- **One API for everyone.** The same HTTP API, described in `public/openapi.json`, serves the website, scripts and agents.
+- **Agents follow the same key rule.** They generate their own keypair and send only the public key; nothing creates private keys on the server.
+- **Machine-friendly:** structured error codes (`{ "error": { "code", "message" } }`), clear rate limits, `llms.txt`, and no bot challenges on the API.
 - **Database:** `accounts` (HMAC of the account number, paid-until) and `keys` (public key, account, tunnel address index). No emails or other timestamps. A new account's paid-until is its creation time, so the daily cleanup also removes accounts that were never paid.
 - **Endpoints so far** (the account number goes in `Authorization: Bearer`, never in a URL):
 
@@ -188,7 +188,7 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 - **Cash by mail:** accepted currencies have a fixed monthly price and are credited in proportion. A currency never received before buys 30 days whatever the amount and goes on the public wall; a repeat of a non-accepted currency buys nothing. Prices and the postal address live in `src/mail.ts`.
 - **Monero:** `monero-wallet-rpc` with a view-only wallet, reached through a `MONERO` Workers VPC binding (port 18082, `--disable-rpc-login`, bound to 127.0.0.1). Each payment gets a new subaddress; credited after 1 confirmation by the page or the 5-minute cron. Without the binding, Monero answers `503 monero_disabled`.
 - **Location votes:** one per account. Candidates and goals live in `src/locations.ts`. Free accounts can vote, so votes can be stuffed with scripted accounts; the account rate limit slows that down.
-- **The website** is static files in `web/public/`, served by the same Worker: one HTML file per page, `style.css`, and a small script per page on top of `common.js`. It loads nothing from other sites, and a strict Content-Security-Policy is set in `public/_headers`. Keys are generated with the browser's built-in X25519. The map (`map.svg`) is Natural Earth land data (public domain) drawn as pixels; its bounds are repeated in `locations.js`.
+- **The website** is static files in `web/public/`, served by the same Worker: one HTML file per page, `style.css`, and a small script per page on top of `common.js`. It loads nothing from other sites, and a strict Content-Security-Policy is set in `public/_headers`. Keys are generated with the browser's built-in X25519. The map is NASA satellite imagery (Black Marble at night for the dark theme, Blue Marble by day for the light one), cropped to the same bounds, which are repeated in `locations.js`.
 
 ## Open decisions
 

@@ -36,12 +36,19 @@ function mapNode(place, live) {
 	const { x, y } = project(place);
 	const mine = !live && place.id === myVote;
 	const label = live ? `${place.city} · Live` : place.city;
-	const details = live ? defaultHud() : `${place.city}, ${place.country} · ${place.votes}/${place.goal} votes${mine ? " · Your vote" : ""}`;
+	const details = live
+		? defaultHud()
+		: `${place.city}, ${place.country} · ${place.votes}/${place.goal} votes${mine ? " · Your vote" : ""}`;
 	// Percentage anchors follow the raster. The marker and label keep their CSS pixel size.
 	const node = svgEl("svg", {
-		x: `${100 * x / MAP.width}%`, y: `${100 * y / MAP.height}%`, width: 1, height: 1,
+		x: `${(100 * x) / MAP.width}%`,
+		y: `${(100 * y) / MAP.height}%`,
+		width: 1,
+		height: 1,
 		class: `map-node ${live ? "live" : "candidate"}${mine ? " voted" : ""}`,
-		tabindex: 0, role: live ? "img" : "button", "aria-label": details,
+		tabindex: 0,
+		role: live ? "img" : "button",
+		"aria-label": details,
 	});
 	node.append(svgEl("circle", { r: 16, class: "hit-area" }));
 	if (live) node.append(svgEl("circle", { r: 9, class: "live-pulse" }));
@@ -49,15 +56,23 @@ function mapNode(place, live) {
 	if (!live) {
 		node.setAttribute("aria-pressed", String(mine));
 		const fraction = Math.min(1, place.votes / place.goal);
-		node.append(svgEl("circle", {
-			r: 7, class: "node-progress", pathLength: 1,
-			"stroke-dasharray": `${fraction} 1`, transform: "rotate(-90)",
-		}));
+		node.append(
+			svgEl("circle", {
+				r: 7,
+				class: "node-progress",
+				pathLength: 1,
+				"stroke-dasharray": `${fraction} 1`,
+				transform: "rotate(-90)",
+			}),
+		);
 	}
 	node.append(svgEl("circle", { r: 2.75, class: "node-core" }));
 	const westLabel = x > MAP.width * 0.8;
 	const text = svgEl("text", {
-		x: westLabel ? -10 : 10, y: -10, "text-anchor": westLabel ? "end" : "start", class: "node-tag",
+		x: westLabel ? -10 : 10,
+		y: -10,
+		"text-anchor": westLabel ? "end" : "start",
+		class: "node-tag",
 	});
 	text.textContent = label;
 	node.append(text);
@@ -86,17 +101,29 @@ function mapNode(place, live) {
 
 function drawMap(candidates) {
 	const svg = $("map-overlay");
-	const routes = svgEl("svg", { width: "100%", height: "100%", viewBox: `0 0 ${MAP.width} ${MAP.height}`, "aria-hidden": true });
+	const routes = svgEl("svg", {
+		width: "100%",
+		height: "100%",
+		viewBox: `0 0 ${MAP.width} ${MAP.height}`,
+		"aria-hidden": true,
+	});
 	// Fog everywhere except around live servers and unlocked cities.
 	const hole = svgEl("radialGradient", { id: "fog-hole" });
-	hole.append(svgEl("stop", { offset: 0.35, "stop-color": "black" }), svgEl("stop", { offset: 1, "stop-color": "black", "stop-opacity": 0 }));
+	hole.append(
+		svgEl("stop", { offset: 0.35, "stop-color": "black" }),
+		svgEl("stop", { offset: 1, "stop-color": "black", "stop-opacity": 0 }),
+	);
 	const mask = svgEl("mask", { id: "fog-clear" });
 	mask.append(svgEl("rect", { width: MAP.width, height: MAP.height, fill: "white" }));
 	for (const place of [...relays, ...candidates.filter((c) => c.unlocked)]) {
 		const { x, y } = project(place);
 		mask.append(svgEl("circle", { cx: x, cy: y, r: 300, fill: "url(#fog-hole)" }));
 	}
-	$("map-fog").replaceChildren(hole, mask, svgEl("rect", { width: MAP.width, height: MAP.height, mask: "url(#fog-clear)" }));
+	$("map-fog").replaceChildren(
+		hole,
+		mask,
+		svgEl("rect", { width: MAP.width, height: MAP.height, mask: "url(#fog-clear)" }),
+	);
 
 	const relay = relays.find((r) => r.id === "no-osl-01");
 	if (relay) {
@@ -105,9 +132,13 @@ function drawMap(candidates) {
 			const pt = project(candidate);
 			const bend = Math.hypot(pt.x - hub.x, pt.y - hub.y) * 0.19;
 			const d = `M ${hub.x} ${hub.y} Q ${(hub.x + pt.x) / 2 + bend / 2} ${(hub.y + pt.y) / 2 - bend} ${pt.x} ${pt.y}`;
-			routes.append(svgEl("path", { d, class: "arc-base" }), svgEl("path", {
-				d, class: `map-arc${candidate.id === myVote ? " active" : ""}`,
-			}));
+			routes.append(
+				svgEl("path", { d, class: "arc-base" }),
+				svgEl("path", {
+					d,
+					class: `map-arc${candidate.id === myVote ? " active" : ""}`,
+				}),
+			);
 		}
 	}
 	svg.replaceChildren(routes, ...candidates.map((c) => mapNode(c, false)), ...relays.map((r) => mapNode(r, true)));
@@ -196,7 +227,9 @@ function tiltTo(transform) {
 	const from = getComputedStyle(stage).transform;
 	tilt?.cancel();
 	tilt = stage.animate([{ transform: from }, { transform }], {
-		duration: 220, easing: "ease-out", fill: "forwards",
+		duration: 220,
+		easing: "ease-out",
+		fill: "forwards",
 	});
 }
 

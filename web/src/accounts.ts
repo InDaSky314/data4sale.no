@@ -1,18 +1,9 @@
-import { clientKey, error, json } from "./http";
+import { bearer, clientKey, error, hmac, iso, json, now } from "./http";
 
 export const MAX_DEVICES = 5;
 const DELETE_AFTER_EXPIRY_DAYS = 90;
-const encoder = new TextEncoder();
 
 export type Account = { id: number; paid_until: number };
-
-export function now(): number {
-	return Math.floor(Date.now() / 1000);
-}
-
-function iso(seconds: number): string {
-	return new Date(seconds * 1000).toISOString();
-}
 
 function newAccountNumber(): string {
 	const digits: number[] = [];
@@ -26,16 +17,8 @@ function newAccountNumber(): string {
 	return digits.join("");
 }
 
-export async function hashAccountNumber(number: string, secret: string): Promise<string> {
-	const key = await crypto.subtle.importKey(
-		"raw",
-		encoder.encode(secret),
-		{ name: "HMAC", hash: "SHA-256" },
-		false,
-		["sign"],
-	);
-	const mac = await crypto.subtle.sign("HMAC", key, encoder.encode(number));
-	return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+export function hashAccountNumber(number: string, secret: string): Promise<string> {
+	return hmac(number, secret);
 }
 
 export function tunnelAddresses(addr: number): { ipv4: string; ipv6: string } {
@@ -49,8 +32,7 @@ export async function authenticate(request: Request, env: Env): Promise<Account 
 	const { success } = await env.AUTH_LIMIT.limit({ key: clientKey(request) });
 	if (!success) return error(429, "rate_limited", "Too many attempts. Try again in a minute.");
 
-	const header = request.headers.get("Authorization") ?? "";
-	const number = header.replace(/^Bearer\s+/i, "").replace(/[\s-]/g, "");
+	const number = bearer(request).replace(/[\s-]/g, "");
 	if (!/^\d{16}$/.test(number)) {
 		return error(401, "invalid_account", "Send your 16-digit account number as: Authorization: Bearer <number>");
 	}

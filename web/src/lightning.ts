@@ -1,5 +1,5 @@
-import { type Account, now } from "./accounts";
-import { error, json } from "./http";
+import type { Account } from "./accounts";
+import { error, iso, json, now } from "./http";
 
 const INVOICE_TTL_SECS = 900; // 15 minutes
 // Unpaid invoices stay checkable this long after they expire, because a provider's own
@@ -17,18 +17,15 @@ export const PLANS = [
 
 type Provider = "coinos" | "phoenixd";
 
-function iso(seconds: number): string {
-	return new Date(seconds * 1000).toISOString();
-}
-
-function activeProvider(env: Env): Provider | null {
-	if (env.COINOS_TOKEN?.trim()) return "coinos";
-	if (env.PHOENIX_LIMITED?.trim() && env.PHOENIX) return "phoenixd";
-	return null;
-}
-
 function providerAvailable(provider: Provider, env: Env): boolean {
 	return provider === "coinos" ? Boolean(env.COINOS_TOKEN?.trim()) : Boolean(env.PHOENIX_LIMITED?.trim() && env.PHOENIX);
+}
+
+// Coinos when its token is set, otherwise phoenixd.
+function activeProvider(env: Env): Provider | null {
+	if (providerAvailable("coinos", env)) return "coinos";
+	if (providerAvailable("phoenixd", env)) return "phoenixd";
+	return null;
 }
 
 function phoenixAuthHeader(env: Env): string {

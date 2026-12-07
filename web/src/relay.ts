@@ -1,30 +1,9 @@
-import { now, tunnelAddresses } from "./accounts";
-import { clientKey, error, json } from "./http";
+import { tunnelAddresses } from "./accounts";
+import { error, hasToken, json, now } from "./http";
 
-const encoder = new TextEncoder();
-
-async function sha256(text: string): Promise<ArrayBuffer> {
-	return crypto.subtle.digest("SHA-256", encoder.encode(text));
-}
-
-async function isRelay(request: Request, env: Env): Promise<boolean> {
-	const { success } = await env.AUTH_LIMIT.limit({ key: `relay:${clientKey(request)}` });
-	if (!success) return false;
-	const header = request.headers.get("Authorization") ?? "";
-	const token = header.replace(/^Bearer\s+/i, "");
-	if (!token) return false;
-
-	const given = await sha256(token);
-	let match = false;
-	for (const known of env.RELAY_TOKENS.split(",")) {
-		const candidate = known.trim();
-		if (candidate && crypto.subtle.timingSafeEqual(given, await sha256(candidate))) match = true;
-	}
-	return match;
-}
-
+// For VPN servers only: the active peers, with their tunnel addresses and expiry.
 export async function listPeers(request: Request, env: Env): Promise<Response> {
-	if (!(await isRelay(request, env))) {
+	if (!(await hasToken(request, env, "relay", env.RELAY_TOKENS.split(",")))) {
 		return error(401, "invalid_relay_token", "Unknown relay token.");
 	}
 

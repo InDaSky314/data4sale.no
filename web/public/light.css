@@ -18,29 +18,94 @@
   --ok: #17602f;
   --bad: #a4161a;
 }
+
 body {
   background-image: radial-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1px);
   background-size: 4px 4px;
   background-repeat: repeat;
 }
-.window, .reading-section, .linux-guide {
+
+.window,
+.reading-section,
+.linux-guide {
   background: var(--face);
 }
-.reading-section, .linux-guide { padding: clamp(16px, 2vw, 28px); }
-.reading-section > .titlebar { color: var(--title); }
-.window { border-color: #777872; box-shadow: var(--raised), 3px 3px 0 rgb(0 0 0 / 0.25); }
-.taskbar nav a[aria-current="page"], .input, .textarea { background: white; }
-.btn.primary { background: var(--chrome); }
-code { color: #22344e; background: #f3f4ef; }
-pre.code, .command-row { background: #f6f7f3; color: #123d45; border-color: #9da49e; }
-pre.code code { color: inherit; background: transparent; }
-.copy-icon[data-state="selected"] { color: var(--title); }
-.platform { background: #f5f5f0; border-color: #a3a49c; }
-.platform-head .icon, th { color: var(--title); }
-.meter, .meter::-webkit-progress-bar { background: #b4bab4; }
-.badge { color: white; }
-.statusbar { background: var(--chrome); border-color: white; }
-.currency-wall { border-color: #9c681f; }
+
+.reading-section,
+.linux-guide {
+  padding: clamp(16px, 2vw, 28px);
+}
+
+.reading-section > .titlebar {
+  color: var(--title);
+}
+
+.window {
+  border-color: #777872;
+  box-shadow:
+    var(--raised),
+    3px 3px 0 rgb(0 0 0 / 0.25);
+}
+
+.taskbar nav a[aria-current="page"],
+.input,
+.textarea {
+  background: white;
+}
+
+.btn.primary {
+  background: var(--chrome);
+}
+
+code {
+  color: #22344e;
+  background: #f3f4ef;
+}
+
+pre.code,
+.command-row {
+  background: #f6f7f3;
+  color: #123d45;
+  border-color: #9da49e;
+}
+
+pre.code code {
+  color: inherit;
+  background: transparent;
+}
+
+.copy-icon[data-state="selected"] {
+  color: var(--title);
+}
+
+.platform {
+  background: #f5f5f0;
+  border-color: #a3a49c;
+}
+
+.platform-head .icon,
+th {
+  color: var(--title);
+}
+
+.meter,
+.meter::-webkit-progress-bar {
+  background: #b4bab4;
+}
+
+.badge {
+  color: white;
+}
+
+.statusbar {
+  background: var(--chrome);
+  border-color: white;
+}
+
+.currency-wall {
+  border-color: #9c681f;
+}
+
 .network {
   padding: 0;
   background: transparent;
@@ -52,12 +117,37 @@ pre.code code { color: inherit; background: transparent; }
   --ok: #d2fbd0;
   --bad: #ffdad1;
 }
-.network > .titlebar { color: white; }
-.network .meter { background: #416f72; }
-.network .meter::-webkit-progress-bar { background: #416f72; }
-.compat-label { color: #d9ece9; }
+
+.network > .titlebar {
+  color: white;
+}
+
+.network .meter {
+  background: #416f72;
+}
+
+.network .meter::-webkit-progress-bar {
+  background: #416f72;
+}
+
+.compat-label {
+  color: #d9ece9;
+}
+
 /* Daytime imagery in the light theme, faded into the teal desktop. */
-.map { mix-blend-mode: normal; }
-.map .map-night { display: none; }
-.map .map-day { display: block; }
-.map-fog { fill: #d6e6e4; opacity: 0.3; }
+.map {
+  mix-blend-mode: normal;
+}
+
+.map .map-night {
+  display: none;
+}
+
+.map .map-day {
+  display: block;
+}
+
+.map-fog {
+  fill: #d6e6e4;
+  opacity: 0.3;
+}

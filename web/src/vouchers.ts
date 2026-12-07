@@ -1,41 +1,13 @@
-import { type Account, now } from "./accounts";
-import { clientKey, error, json } from "./http";
+import type { Account } from "./accounts";
+import { error, hmac, isAdmin, iso, json, now } from "./http";
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 chars, no 0/O/1/I
 const CODE_LEN = 16;
 const MAX_BATCH = 50;
 const MAX_DAYS = 365;
-const encoder = new TextEncoder();
-
-function iso(seconds: number): string {
-	return new Date(seconds * 1000).toISOString();
-}
-
-async function sha256(text: string): Promise<ArrayBuffer> {
-	return crypto.subtle.digest("SHA-256", encoder.encode(text));
-}
-
-export async function isAdmin(request: Request, env: Env): Promise<boolean> {
-	const expected = env.ADMIN_TOKEN?.trim();
-	if (!expected) return false;
-	const { success } = await env.AUTH_LIMIT.limit({ key: `admin:${clientKey(request)}` });
-	if (!success) return false;
-	const header = request.headers.get("Authorization") ?? "";
-	const token = header.replace(/^Bearer\s+/i, "").trim();
-	if (!token) return false;
-	return crypto.subtle.timingSafeEqual(await sha256(token), await sha256(expected));
-}
-
-async function hashVoucher(code: string, secret: string): Promise<string> {
-	const key = await crypto.subtle.importKey(
-		"raw",
-		encoder.encode(secret),
-		{ name: "HMAC", hash: "SHA-256" },
-		false,
-		["sign"],
-	);
-	const mac = await crypto.subtle.sign("HMAC", key, encoder.encode(`voucher:${code}`));
-	return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+// The "voucher:" prefix keeps voucher hashes apart from account number hashes.
+function hashVoucher(code: string, secret: string): Promise<string> {
+	return hmac(`voucher:${code}`, secret);
 }
 
 function generateCode(): string {

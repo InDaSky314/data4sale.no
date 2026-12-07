@@ -1,5 +1,5 @@
-import { type Account, now } from "./accounts";
-import { error, json } from "./http";
+import type { Account } from "./accounts";
+import { error, iso, json, now } from "./http";
 
 // Monero is received by a view-only wallet (monero-wallet-rpc) that can see payments but
 // cannot spend them. The Worker reaches it privately through Workers VPC, like phoenixd.
@@ -25,10 +25,6 @@ export const XMR_PLANS = [
 function atomic(xmr: string): number {
 	const [whole, frac = ""] = xmr.split(".");
 	return Number(whole) * ATOMIC_PER_XMR + Number(frac.padEnd(12, "0"));
-}
-
-function iso(seconds: number): string {
-	return new Date(seconds * 1000).toISOString();
 }
 
 async function rpc<T>(env: Env, method: string, params: unknown): Promise<T> {

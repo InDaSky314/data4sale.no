@@ -21,7 +21,7 @@ After the base Debian install, copy the files (see below), then:
 ```bash
 sudo apt-get install -y wireguard-tools
 sudo systemctl mask unbound-resolvconf.service
-sudo cp -r /tmp/d4s-etc/. /etc/ && rm -rf /tmp/d4s-etc
+sudo cp -r /tmp/nd4s-etc/. /etc/ && rm -rf /tmp/nd4s-etc
 sudo sh -c 'umask 077; [ -f /etc/systemd/network/wg0.key ] || wg genkey > /etc/systemd/network/wg0.key'
 sudo chgrp systemd-network /etc/systemd/network/wg0.key && sudo chmod 640 /etc/systemd/network/wg0.key
 sudo apt-get install -y unbound
@@ -30,6 +30,8 @@ sudo networkctl reload
 
 `unbound-resolvconf` is masked because it would point the server's own DNS at unbound. unbound is installed after the configs are copied, so it starts with our settings.
 
+Then install nd4sd: copy the binary to `/usr/local/bin/nd4sd` (see `daemon/README.md`), put the settings in `/etc/nd4sd/nd4sd.env` and this server's relay token in `/etc/nd4sd/relay.token` (folder mode 700, token mode 600, both owned by root), and run `sudo systemctl enable --now nftables nd4sd`.
+
 The server's WireGuard private key is `/etc/systemd/network/wg0.key`. Back it up offline: every client config pins the matching public key. When rebuilding, restore it instead of generating a new one.
 
 ## Applying changes
@@ -37,13 +39,13 @@ The server's WireGuard private key is `/etc/systemd/network/wg0.key`. Back it up
 Copy to the server's `/tmp`, which is in RAM, so nothing is left behind:
 
 ```bash
-scp -r infra/etc no-osl-01:/tmp/d4s-etc
+scp -r infra/etc no-osl-01:/tmp/nd4s-etc
 ```
 
 On the server:
 
 ```bash
-sudo cp -r /tmp/d4s-etc/. /etc/ && rm -rf /tmp/d4s-etc
+sudo cp -r /tmp/nd4s-etc/. /etc/ && rm -rf /tmp/nd4s-etc
 ```
 
 Then reload whatever changed:

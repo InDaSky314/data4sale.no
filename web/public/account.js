@@ -326,7 +326,9 @@ $("btn-copy-conf").addEventListener("click", (e) => copy(e.currentTarget, lastCo
 /* Start */
 
 async function init() {
-	api("/v1/relays").then((d) => (relays = d.relays));
+	api("/v1/relays")
+		.then((d) => (relays = d.relays))
+		.catch(() => {});
 	api("/v1/plans")
 		.then((d) => planButtons($("ln-plans"), d.plans, (p) => `${p.amount_sats.toLocaleString("en")} sats`, createInvoice))
 		.catch(() => {});
