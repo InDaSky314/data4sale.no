@@ -940,12 +940,9 @@ pre.code {
 }
 
 .map-hud {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   padding: 7px 12px;
-  background: rgb(9 19 30 / 0.9);
+  background: #09131e;
   border-top: 1px solid rgb(56 189 248 / 0.3);
   color: #cbd5e1;
   font: 12px var(--mono);
