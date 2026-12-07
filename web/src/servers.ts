@@ -7,6 +7,8 @@ const RELAYS = [
 		city: "Oslo",
 		country: "Norway",
 		country_code: "NO",
+		lat: 59.91,
+		lon: 10.75,
 		provider: "EDIS Global",
 		endpoint: "no-osl-01.nodata4sale.net:51820",
 		public_key: "aRGKnN2vorvsjPldGoqJn3G2c6KDST4BCRiCAvAPvG8=",

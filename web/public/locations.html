@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Locations | nodata4sale</title>
+  <meta name="description" content="Where nodata4sale has servers today, and where the community is voting to go next." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="taskbar">
+    <div class="wrap">
+      <a class="start" href="/">nodata4sale</a>
+      <nav aria-label="Main">
+        <a href="/setup">Setup guide</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/locations" aria-current="page">Locations</a>
+        <a href="/account">Account</a>
+      </nav>
+      <span class="tray">Beta</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Locations</h1>
+      <p class="page-lead">We start with one server in Oslo. The rest are up to you: every account gets one vote, and when a city reaches its goal we open a server there.</p>
+
+      <section class="window">
+        <h2 class="titlebar">Vote for the next location <small id="vote-status"></small></h2>
+        <div class="window-body">
+          <div class="vote-grid">
+            <figure class="map-figure">
+              <div class="map" id="map">
+                <img src="/map.svg" alt="" width="780" height="930" />
+              </div>
+              <figcaption class="small muted">Yellow is live. Outlined squares fill up as cities get closer to their goal.</figcaption>
+            </figure>
+            <div>
+              <p id="vote-help">To vote, <a href="/account">sign in or create an account number</a>. Voting is free. You can move your vote at any time.</p>
+              <ul class="locations" id="candidates"></ul>
+              <p class="msg" id="vote-msg" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="window">
+        <h2 class="titlebar">Live now</h2>
+        <div class="window-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Server</th><th>Location</th><th>Hosted by</th></tr></thead>
+              <tbody id="relays"><tr><td colspan="3" class="muted">Loading servers.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="window">
+        <h2 class="titlebar">How unlocking works</h2>
+        <div class="window-body prose">
+          <ul>
+            <li>One vote per account, counted live. Your vote is stored with your account and deleted with it.</li>
+            <li>When a city reaches its goal, we commit to opening a server there and post an update on this page.</li>
+            <li>Goals reflect what a server costs in each place. They may change if prices change.</li>
+            <li>If we see obvious vote stuffing, we remove those votes.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <div class="wrap">
+      <span class="grow">nodata4sale.com, Oslo</span>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/cookies">Cookies</a>
+      <a href="/legal">Legal notice</a>
+      <a href="/setup#api">API</a>
+      <a href="https://github.com/InDaSky314/data4sale.no">Source code</a>
+    </div>
+  </footer>
+  <script type="module" src="/locations.js"></script>
+</body>
+</html>

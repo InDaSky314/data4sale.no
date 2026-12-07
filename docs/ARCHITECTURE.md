@@ -77,7 +77,10 @@ The public API (website, key registration, MCP gateway) is a separate set of end
 | Admin logs (SSH, sudo, services) | VPN server RAM (journald) | Max 1 day or 32 MB; no user data |
 | Account number HMAC, public keys, tunnel addresses, paid-until | Account database | Deleted 90 days after paid-until passes (daily job) |
 | Client IP for rate limits | Cloudflare rate-limit counters (memory) | About a minute |
-| Payments | Payment provider / manual record | See the payments phase |
+| Open payments (Lightning invoice or Monero subaddress, linked to an account) | Account database | Deleted when credited; unpaid ones 7 days after expiry |
+| Location vote | Account database | Until removed or the account is deleted |
+| Waitlist email and date joined | Account database | Until the launch email is sent, then the table is dropped |
+| Currencies received by mail (code, name, date) | Account database | Public, permanent, not linked to accounts |
 | Our own SSH logins | VPN server disk (`wtmp`, `lastlog`) | Kept on purpose: admin activity only |
 
 ## What lives on the VPN server
@@ -101,8 +104,8 @@ The complete list once the build is finished. Anything not here shouldn't exist:
 2. **Tunnel by hand** (done): wg0 via networkd plus unbound, one test peer added by hand. IPv4, IPv6, DNS leak and speed tests passed (about 77 Mbit/s down, 45 up).
 3. **d4sd v0** (built, not yet running as a service): reads keys from a local JSON file or the API. Sync, idle wipe, address checks and the sandboxed service.
 4. **Account API and website** (built and tested locally): account numbers, key registration, browser-side config generation, then point d4sd at the API.
-5. **Payments:** Lightning first. Cash and beer are added by hand through an admin command.
-6. **Launch prep:** terms, abuse page, the legal checks (Norwegian IP retention, VAT), and an honest README.
+5. **Payments:** Lightning (built). Monero (built, needs a view-only wallet behind Workers VPC). Cash by mail through `POST /admin/v1/mail`.
+6. **Launch prep:** website with setup guide, waitlist, location voting, and draft privacy policy, terms, cookies and legal notice (built). Still to do: operator details, the legal checks (Norwegian IP retention, VAT, bookkeeping), a postal address, Monero prices.
 
 Later: Alpine running entirely in RAM, bare metal with memory encryption, extra ports (for example 443/UDP), multihop, Svalbard, and a client that rotates keys.
 
@@ -165,7 +168,16 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
   | `GET /v1/account` | Paid-until, active, devices |
   | `POST /v1/devices` | Register a public key (`{ "public_key": "…" }`); returns its tunnel addresses. Needs paid time (otherwise `402 payment_required`). Registering the same key again returns the same device |
   | `DELETE /v1/devices/{public_key}` | Remove a device; the key is URL-encoded or URL-safe base64 |
-  | `GET /v1/relays` | Public list of VPN servers: endpoint, public key, DNS |
+  | `DELETE /v1/account` | Delete the account, its devices, vote and open payments |
+  | `GET /v1/relays` | Public list of VPN servers: endpoint, public key, DNS, map position |
+  | `GET /v1/locations` | Candidate locations with vote counts and goals |
+  | `PUT /v1/vote`, `DELETE /v1/vote` | Cast, move or remove the account's one vote (`{ "location": "se-sto" }`) |
+  | `GET /v1/plans`, `POST /v1/invoices`, `GET /v1/invoices/{hash}` | Lightning top-ups |
+  | `GET /v1/monero/plans`, `POST /v1/monero/payments`, `GET /v1/monero/payments/{id}` | Monero top-ups: a new subaddress per payment |
+  | `POST /v1/vouchers/redeem` | Redeem a voucher |
+  | `GET /v1/mail` | Postal address, accepted cash currencies and rates, and the wall of currencies seen |
+  | `GET /v1/waitlist`, `POST /v1/waitlist`, `POST /v1/waitlist/remove` | Waitlist size, join, leave. Join and leave give the same answer whether or not the address was listed |
+  | `POST /admin/v1/vouchers`, `POST /admin/v1/mail` | Admin token: create vouchers; credit an envelope |
   | `GET /relay/v1/peers` | For VPN servers only (relay token): active peers with addresses and `expires_at` (Unix time) |
 
 - **Devices need paid time**, so unpaid accounts can't use up tunnel addresses.
@@ -173,7 +185,10 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 - **The relay list holds no account information:** just public keys, addresses and expiry. A VPN server can't tell which keys belong to the same account.
 - **Rate limits per IP:** 5 new accounts and 30 logins per minute, using Cloudflare's rate-limit counters, so IPs are never stored by us.
 - **Cloudflare request logging is off** for the Worker.
-- **The website** is static files in `web/public/`, served by the same Worker. It loads nothing from other sites, and a strict Content-Security-Policy is set in `public/_headers`. Keys are generated with the browser's built-in X25519.
+- **Cash by mail:** accepted currencies have a fixed monthly price and are credited in proportion. A currency never received before buys 30 days whatever the amount and goes on the public wall; a repeat of a non-accepted currency buys nothing. Prices and the postal address live in `src/mail.ts`.
+- **Monero:** `monero-wallet-rpc` with a view-only wallet, reached through a `MONERO` Workers VPC binding (port 18082, `--disable-rpc-login`, bound to 127.0.0.1). Each payment gets a new subaddress; credited after 1 confirmation by the page or the 5-minute cron. Without the binding, Monero answers `503 monero_disabled`.
+- **Location votes:** one per account. Candidates and goals live in `src/locations.ts`. Free accounts can vote, so votes can be stuffed with scripted accounts; the account rate limit slows that down.
+- **The website** is static files in `web/public/`, served by the same Worker: one HTML file per page, `style.css`, and a small script per page on top of `common.js`. It loads nothing from other sites, and a strict Content-Security-Policy is set in `public/_headers`. Keys are generated with the browser's built-in X25519. The map (`map.svg`) is Natural Earth land data (public domain) drawn as pixels; its bounds are repeated in `locations.js`.
 
 ## Open decisions
 

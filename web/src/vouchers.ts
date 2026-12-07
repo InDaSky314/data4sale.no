@@ -15,7 +15,7 @@ async function sha256(text: string): Promise<ArrayBuffer> {
 	return crypto.subtle.digest("SHA-256", encoder.encode(text));
 }
 
-async function isAdmin(request: Request, env: Env): Promise<boolean> {
+export async function isAdmin(request: Request, env: Env): Promise<boolean> {
 	const expected = env.ADMIN_TOKEN?.trim();
 	if (!expected) return false;
 	const header = request.headers.get("Authorization") ?? "";

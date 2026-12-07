@@ -28,7 +28,7 @@ curl -X POST localhost:8787/v1/accounts
 curl -H "Authorization: Bearer <account number>" localhost:8787/v1/account
 ```
 
-Adding a device needs paid time. Payments don't exist yet, so locally you can give every account 30 days with:
+Adding a device needs paid time. Locally you can give every account 30 days with:
 
 ```bash
 npx wrangler d1 execute data4sale --local --command "UPDATE accounts SET paid_until = unixepoch() + 30*86400"

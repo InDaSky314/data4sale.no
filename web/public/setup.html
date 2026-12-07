@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Setup guide | nodata4sale</title>
+  <meta name="description" content="Install WireGuard and connect to nodata4sale on Windows, macOS, iPhone, Android and Linux." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="taskbar">
+    <div class="wrap">
+      <a class="start" href="/">nodata4sale</a>
+      <nav aria-label="Main">
+        <a href="/setup" aria-current="page">Setup guide</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/locations">Locations</a>
+        <a href="/account">Account</a>
+      </nav>
+      <span class="tray">Beta</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Setup guide</h1>
+      <p class="page-lead">About five minutes, start to finish. You need the free WireGuard app and an account with time on it.</p>
+
+      <section class="window">
+        <h2 class="titlebar">Step 1: Install WireGuard</h2>
+        <div class="window-body">
+          <p>WireGuard is free and open source. Get it from the official source for your device.</p>
+          <div class="platforms">
+            <div class="platform">
+              <h3>Windows</h3>
+              <p>Windows 10 and 11.</p>
+              <a class="btn" href="https://download.wireguard.com/windows-client/wireguard-installer.exe">Download installer</a>
+            </div>
+            <div class="platform">
+              <h3>macOS</h3>
+              <p>From the Mac App Store.</p>
+              <a class="btn" href="https://apps.apple.com/app/wireguard/id1451685025">Mac App Store</a>
+            </div>
+            <div class="platform">
+              <h3>iPhone and iPad</h3>
+              <p>From the App Store.</p>
+              <a class="btn" href="https://apps.apple.com/app/wireguard/id1441195209">App Store</a>
+            </div>
+            <div class="platform">
+              <h3>Android</h3>
+              <p>From Google Play or F-Droid.</p>
+              <div class="row">
+                <a class="btn" href="https://play.google.com/store/apps/details?id=com.wireguard.android">Google Play</a>
+                <a class="btn" href="https://f-droid.org/packages/com.wireguard.android/">F-Droid</a>
+              </div>
+            </div>
+            <div class="platform">
+              <h3>Linux</h3>
+              <p>Install <code>wireguard-tools</code> from your distribution.</p>
+              <a class="btn" href="#linux">Linux steps</a>
+            </div>
+            <div class="platform">
+              <h3>Something else</h3>
+              <p>Routers, BSD and more.</p>
+              <a class="btn" href="https://www.wireguard.com/install/">All downloads</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="window">
+        <h2 class="titlebar">Step 2: Get your config</h2>
+        <div class="window-body">
+          <ol class="steps">
+            <li>Go to the <a href="/account">account page</a>. Sign in, or create an account number and write it down.</li>
+            <li>Add time with Lightning, Monero, a voucher or cash.</li>
+            <li>Under Devices, choose <strong>Add a device</strong>. You get a config file and a QR code.</li>
+          </ol>
+          <p>Do this once for each device. Each config holds a private key, so treat it like a password and don't share it.</p>
+        </div>
+      </section>
+
+      <section class="window">
+        <h2 class="titlebar">Step 3: Import and connect</h2>
+        <div class="window-body">
+          <h3>Windows and macOS</h3>
+          <ol class="steps">
+            <li>Download the config from the account page.</li>
+            <li>Open WireGuard and choose <strong>Import tunnel(s) from file</strong>.</li>
+            <li>Pick the <code>no-osl-01.conf</code> file, then choose <strong>Activate</strong>.</li>
+          </ol>
+
+          <h3>iPhone, iPad and Android</h3>
+          <ol class="steps">
+            <li>Open the account page on a computer so the QR code is on screen.</li>
+            <li>In the WireGuard app, tap <strong>+</strong> and choose to create a tunnel from a QR code.</li>
+            <li>Scan the code, give the tunnel a name, and switch it on.</li>
+          </ol>
+          <p>Only have your phone? Download the config on the phone and import it from a file instead.</p>
+
+          <h3 id="linux">Linux</h3>
+          <pre class="code">sudo apt install wireguard-tools      # Debian, Ubuntu
+      sudo dnf install wireguard-tools      # Fedora
+      sudo pacman -S wireguard-tools        # Arch</pre>
+          <p>Then move the config into place and connect:</p>
+          <pre class="code">sudo install -m 600 no-osl-01.conf /etc/wireguard/
+      sudo wg-quick up no-osl-01</pre>
+          <p>Disconnect with <code>sudo wg-quick down no-osl-01</code>. To connect at boot, run <code>sudo systemctl enable --now wg-quick@no-osl-01</code>. If <code>wg-quick</code> complains about <code>resolvconf</code>, install <code>openresolv</code> or <code>systemd-resolved</code>.</p>
+        </div>
+      </section>
+
+      <section class="window">
+        <h2 class="titlebar">Step 4: Check it works</h2>
+        <div class="window-body">
+          <p>Open <a href="https://ipleak.net">ipleak.net</a> with the tunnel on. You should see an address in Oslo, Norway, and no DNS servers from your own internet provider.</p>
+          <p>New devices can take up to a minute to reach the server. If it doesn't work after that, see below.</p>
+        </div>
+      </section>
+
+      <section class="window">
+        <h2 class="titlebar">If something's wrong</h2>
+        <div class="window-body">
+          <details>
+            <summary>It says connected, but nothing loads</summary>
+            <p>Wait a minute after adding the device, then switch the tunnel off and on. Check on the account page that you have paid time. When time runs out, the server stops accepting your devices within a minute.</p>
+          </details>
+          <details>
+            <summary>It works at home but not on another network</summary>
+            <p>Some hotel, school and office networks block WireGuard, which uses UDP port 51820. Try mobile data to confirm.</p>
+          </details>
+          <details>
+            <summary>I lost my config</summary>
+            <p>We never had your private key, so we can't send it again. Remove the old device on the account page and add a new one.</p>
+          </details>
+          <details>
+            <summary>My time ran out</summary>
+            <p>Add time and your existing configs work again within a minute. Devices are kept until 90 days after your time runs out; after that the account is deleted.</p>
+          </details>
+          <details>
+            <summary>How do I stop traffic leaking when the tunnel drops?</summary>
+            <p>On Windows, edit the tunnel and tick <strong>Block untunneled traffic (kill-switch)</strong>. On Android, open system settings, find VPN, and turn on <strong>Always-on VPN</strong> and <strong>Block connections without VPN</strong> for WireGuard. On iPhone and Mac, turn on <strong>On-Demand</strong> in the tunnel's settings.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="window" id="api">
+        <h2 class="titlebar">Command line and API</h2>
+        <div class="window-body">
+          <p>Everything the website does goes through a public JSON API, so scripts and AI agents can use it too. Read the <a href="/openapi.json">OpenAPI spec</a> or the short <a href="/llms.txt">guide for agents</a>.</p>
+          <pre class="code"># Create an account number
+      curl -s -X POST https://nodata4sale.com/v1/accounts
+
+      # Register a public key you made with: wg genkey | tee private.key | wg pubkey
+      curl -s -X POST https://nodata4sale.com/v1/devices \
+        -H "Authorization: Bearer &lt;account number&gt;" \
+        -H "Content-Type: application/json" \
+        -d '{"public_key": "&lt;public key&gt;"}'
+
+      # Server endpoint, public key and DNS
+      curl -s https://nodata4sale.com/v1/relays</pre>
+          <p>Then write the config yourself:</p>
+          <pre class="code">[Interface]
+      PrivateKey = &lt;your private key&gt;
+      Address = &lt;ipv4&gt;/32, &lt;ipv6&gt;/128
+      DNS = 10.64.0.1, fd64:da7a::1
+
+      [Peer]
+      PublicKey = &lt;server public key&gt;
+      Endpoint = &lt;server endpoint&gt;
+      AllowedIPs = 0.0.0.0/0, ::/0</pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <div class="wrap">
+      <span class="grow">nodata4sale.com, Oslo</span>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/cookies">Cookies</a>
+      <a href="/legal">Legal notice</a>
+      <a href="/setup#api">API</a>
+      <a href="https://github.com/InDaSky314/data4sale.no">Source code</a>
+    </div>
+  </footer>
+</body>
+</html>

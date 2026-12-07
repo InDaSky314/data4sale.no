@@ -1,6 +1,6 @@
 # Privacy and logging
 
-> **Draft.** Not published yet. Sections marked TODO must be filled in before launch. Keep this page in step with the logging policy in `ARCHITECTURE.md`: if one changes, update the other.
+> **Draft.** The published version is `web/public/privacy.html`; keep the two in step. Sections marked TODO must be filled in before launch. Keep this page in step with the logging policy in `ARCHITECTURE.md`: if one changes, update the other.
 
 ## We don't log what you do
 

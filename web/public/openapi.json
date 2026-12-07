@@ -3,56 +3,139 @@
   "info": {
     "title": "nodata4sale.com API",
     "version": "1",
-    "description": "WireGuard VPN accounts. An account is a 16-digit number sent as a bearer token; there is no email or password. Generate WireGuard keys on your own device and send only the public key."
+    "description": "WireGuard VPN accounts. An account is a 16-digit number sent as a bearer token; there is no email or password. Generate WireGuard keys on your own device and send only the public key. Pay with Bitcoin Lightning, Monero, a voucher, or cash by mail."
   },
-  "servers": [{ "url": "/" }],
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
   "components": {
     "securitySchemes": {
-      "account": { "type": "http", "scheme": "bearer", "description": "16-digit account number. Spaces and dashes are ignored." }
+      "account": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "16-digit account number. Spaces and dashes are ignored."
+      }
     },
     "schemas": {
       "Error": {
         "type": "object",
-        "required": ["error"],
+        "required": [
+          "error"
+        ],
         "properties": {
           "error": {
             "type": "object",
-            "required": ["code", "message"],
+            "required": [
+              "code",
+              "message"
+            ],
             "properties": {
-              "code": { "type": "string", "examples": ["invalid_account", "payment_required", "device_limit"] },
-              "message": { "type": "string" }
+              "code": {
+                "type": "string",
+                "examples": [
+                  "invalid_account",
+                  "payment_required",
+                  "device_limit"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
             }
           }
         }
       },
       "Device": {
         "type": "object",
-        "required": ["public_key", "ipv4", "ipv6"],
+        "required": [
+          "public_key",
+          "ipv4",
+          "ipv6"
+        ],
         "properties": {
-          "public_key": { "type": "string", "description": "WireGuard public key, 44 characters of base64" },
-          "ipv4": { "type": "string", "examples": ["10.64.0.2"] },
-          "ipv6": { "type": "string", "examples": ["fd64:da7a::2"] }
+          "public_key": {
+            "type": "string",
+            "description": "WireGuard public key, 44 characters of base64"
+          },
+          "ipv4": {
+            "type": "string",
+            "examples": [
+              "10.64.0.2"
+            ]
+          },
+          "ipv6": {
+            "type": "string",
+            "examples": [
+              "fd64:da7a::2"
+            ]
+          }
         }
       },
       "Relay": {
         "type": "object",
-        "required": ["id", "city", "country", "country_code", "provider", "endpoint", "public_key", "dns"],
+        "required": [
+          "id",
+          "city",
+          "country",
+          "country_code",
+          "provider",
+          "endpoint",
+          "public_key",
+          "dns"
+        ],
         "properties": {
-          "id": { "type": "string", "examples": ["no-osl-01"] },
-          "city": { "type": "string" },
-          "country": { "type": "string" },
-          "country_code": { "type": "string" },
-          "provider": { "type": "string" },
-          "endpoint": { "type": "string", "description": "host:port for the WireGuard Endpoint line" },
-          "public_key": { "type": "string" },
-          "dns": { "type": "array", "items": { "type": "string" } }
+          "id": {
+            "type": "string",
+            "examples": [
+              "no-osl-01"
+            ]
+          },
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "host:port for the WireGuard Endpoint line"
+          },
+          "public_key": {
+            "type": "string"
+          },
+          "dns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          }
         }
       }
     },
     "responses": {
       "Error": {
         "description": "Error",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       }
     }
   },
@@ -69,19 +152,38 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["account_number", "paid_until", "active", "max_devices"],
+                  "required": [
+                    "account_number",
+                    "paid_until",
+                    "active",
+                    "max_devices"
+                  ],
                   "properties": {
-                    "account_number": { "type": "string", "pattern": "^[0-9]{16}$" },
-                    "paid_until": { "type": "string", "format": "date-time" },
-                    "active": { "type": "boolean" },
-                    "max_devices": { "type": "integer" },
-                    "note": { "type": "string" }
+                    "account_number": {
+                      "type": "string",
+                      "pattern": "^[0-9]{16}$"
+                    },
+                    "paid_until": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "max_devices": {
+                      "type": "integer"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
                   }
                 }
               }
             }
           },
-          "429": { "$ref": "#/components/responses/Error" }
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -89,7 +191,11 @@
       "get": {
         "operationId": "getAccount",
         "summary": "Paid time and devices",
-        "security": [{ "account": [] }],
+        "security": [
+          {
+            "account": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -97,19 +203,64 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["paid_until", "active", "max_devices", "devices"],
+                  "required": [
+                    "paid_until",
+                    "active",
+                    "max_devices",
+                    "devices"
+                  ],
                   "properties": {
-                    "paid_until": { "type": "string", "format": "date-time" },
-                    "active": { "type": "boolean" },
-                    "max_devices": { "type": "integer" },
-                    "devices": { "type": "array", "items": { "$ref": "#/components/schemas/Device" } }
+                    "paid_until": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "max_devices": {
+                      "type": "integer"
+                    },
+                    "devices": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Device"
+                      }
+                    },
+                    "vote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Location id this account voted for"
+                    }
                   }
                 }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAccount",
+        "summary": "Delete the account, its devices, vote and open payments",
+        "security": [
+          {
+            "account": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -118,27 +269,65 @@
         "operationId": "addDevice",
         "summary": "Register a WireGuard public key",
         "description": "Needs paid time. Registering the same key again returns the same device.",
-        "security": [{ "account": [] }],
+        "security": [
+          {
+            "account": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["public_key"],
-                "properties": { "public_key": { "type": "string" } }
+                "required": [
+                  "public_key"
+                ],
+                "properties": {
+                  "public_key": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Already registered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Device" } } } },
-          "201": { "description": "Registered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Device" } } } },
-          "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "402": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" },
-          "503": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "Already registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "402": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -146,24 +335,47 @@
       "delete": {
         "operationId": "removeDevice",
         "summary": "Remove a device",
-        "security": [{ "account": [] }],
+        "security": [
+          {
+            "account": []
+          }
+        ],
         "parameters": [
           {
             "name": "public_key",
             "in": "path",
             "required": true,
             "description": "URL-encoded, or URL-safe base64",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "Removed",
-            "content": { "application/json": { "schema": { "type": "object", "properties": { "removed": { "type": "string" } } } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removed": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
-          "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -172,15 +384,28 @@
         "operationId": "redeemVoucher",
         "summary": "Redeem a prepaid voucher code",
         "description": "Consumes a one-time 16-character voucher code and adds its days to paid_until. The spent voucher is deleted immediately.",
-        "security": [{ "account": [] }],
+        "security": [
+          {
+            "account": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["code"],
-                "properties": { "code": { "type": "string", "examples": ["ABCD-EFGH-JKLM-NPQR"] } }
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "examples": [
+                      "ABCD-EFGH-JKLM-NPQR"
+                    ]
+                  }
+                }
               }
             }
           }
@@ -192,19 +417,36 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["days_added", "paid_until", "active"],
+                  "required": [
+                    "days_added",
+                    "paid_until",
+                    "active"
+                  ],
                   "properties": {
-                    "days_added": { "type": "integer" },
-                    "paid_until": { "type": "string", "format": "date-time" },
-                    "active": { "type": "boolean" }
+                    "days_added": {
+                      "type": "integer"
+                    },
+                    "paid_until": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -213,7 +455,9 @@
         "operationId": "listPlans",
         "summary": "Available Lightning top-up plans",
         "responses": {
-          "200": { "description": "OK" }
+          "200": {
+            "description": "OK"
+          }
         }
       }
     },
@@ -221,24 +465,47 @@
       "post": {
         "operationId": "createInvoice",
         "summary": "Create a Bitcoin Lightning invoice",
-        "security": [{ "account": [] }],
+        "security": [
+          {
+            "account": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["plan"],
-                "properties": { "plan": { "type": "string", "enum": ["1d", "7d", "30d"] } }
+                "required": [
+                  "plan"
+                ],
+                "properties": {
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "1d",
+                      "7d",
+                      "30d"
+                    ]
+                  }
+                }
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "Created" },
-          "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "503": { "$ref": "#/components/responses/Error" }
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -246,14 +513,31 @@
       "get": {
         "operationId": "checkInvoice",
         "summary": "Check Lightning invoice settlement and credit account",
-        "security": [{ "account": [] }],
+        "security": [
+          {
+            "account": []
+          }
+        ],
         "parameters": [
-          { "name": "payment_hash", "in": "path", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "payment_hash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "pending, paid, or expired" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "200": {
+            "description": "pending, paid, or expired"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -268,10 +552,270 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": { "relays": { "type": "array", "items": { "$ref": "#/components/schemas/Relay" } } }
+                  "properties": {
+                    "relays": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Relay"
+                      }
+                    }
+                  }
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/locations": {
+      "get": {
+        "operationId": "listLocations",
+        "summary": "Candidate server locations with votes and goals",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/vote": {
+      "put": {
+        "operationId": "castVote",
+        "summary": "Vote for the next location (one per account; voting again moves it)",
+        "security": [
+          {
+            "account": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "location"
+                ],
+                "properties": {
+                  "location": {
+                    "type": "string",
+                    "examples": [
+                      "se-sto"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeVote",
+        "summary": "Take back this account's vote",
+        "security": [
+          {
+            "account": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/monero/plans": {
+      "get": {
+        "operationId": "listMoneroPlans",
+        "summary": "Monero top-up plans and whether Monero is enabled",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/monero/payments": {
+      "post": {
+        "operationId": "createMoneroPayment",
+        "summary": "Get a one-time Monero address for a plan",
+        "security": [
+          {
+            "account": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "plan"
+                ],
+                "properties": {
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "30d",
+                      "365d"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created: id, address, amount_xmr, expires_at"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/monero/payments/{id}": {
+      "get": {
+        "operationId": "checkMoneroPayment",
+        "summary": "Check a Monero payment and credit the account",
+        "security": [
+          {
+            "account": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "pending, partial, paid, or expired"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/mail": {
+      "get": {
+        "operationId": "mailInfo",
+        "summary": "Cash by mail: postal address, accepted currencies with monthly prices, and currencies already seen",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/waitlist": {
+      "get": {
+        "operationId": "waitlistCount",
+        "summary": "Number of people on the launch waitlist",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "operationId": "joinWaitlist",
+        "summary": "Join the launch waitlist (one email when we open)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Joined"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/waitlist/remove": {
+      "post": {
+        "operationId": "leaveWaitlist",
+        "summary": "Remove an email from the waitlist",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Removed"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }

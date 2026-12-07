@@ -26,7 +26,7 @@ function newAccountNumber(): string {
 	return digits.join("");
 }
 
-async function hashAccountNumber(number: string, secret: string): Promise<string> {
+export async function hashAccountNumber(number: string, secret: string): Promise<string> {
 	const key = await crypto.subtle.importKey(
 		"raw",
 		encoder.encode(secret),
@@ -96,11 +96,16 @@ export async function getAccount(account: Account, env: Env): Promise<Response> 
 		.bind(account.id)
 		.all<{ public_key: string; addr: number }>();
 
+	const vote = await env.DB.prepare("SELECT location FROM votes WHERE account_id = ?")
+		.bind(account.id)
+		.first<{ location: string }>();
+
 	return json({
 		paid_until: iso(account.paid_until),
 		active: account.paid_until > now(),
 		max_devices: MAX_DEVICES,
 		devices: results.map((k) => ({ public_key: k.public_key, ...tunnelAddresses(k.addr) })),
+		vote: vote?.location ?? null,
 	});
 }
 
@@ -108,6 +113,18 @@ export async function deleteExpiredAccounts(env: Env): Promise<void> {
 	const cutoff = now() - DELETE_AFTER_EXPIRY_DAYS * 86400;
 	await env.DB.batch([
 		env.DB.prepare("DELETE FROM keys WHERE account_id IN (SELECT id FROM accounts WHERE paid_until < ?)").bind(cutoff),
+		env.DB.prepare("DELETE FROM votes WHERE account_id IN (SELECT id FROM accounts WHERE paid_until < ?)").bind(cutoff),
 		env.DB.prepare("DELETE FROM accounts WHERE paid_until < ?").bind(cutoff),
 	]);
+}
+
+export async function deleteAccount(account: Account, env: Env): Promise<Response> {
+	await env.DB.batch([
+		env.DB.prepare("DELETE FROM keys WHERE account_id = ?").bind(account.id),
+		env.DB.prepare("DELETE FROM votes WHERE account_id = ?").bind(account.id),
+		env.DB.prepare("DELETE FROM pending_invoices WHERE account_id = ?").bind(account.id),
+		env.DB.prepare("DELETE FROM pending_monero WHERE account_id = ?").bind(account.id),
+		env.DB.prepare("DELETE FROM accounts WHERE id = ?").bind(account.id),
+	]);
+	return json({ deleted: true });
 }

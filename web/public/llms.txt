@@ -9,6 +9,7 @@ The website uses the same JSON API that scripts and agents use. Full spec: /open
 1. `POST /v1/accounts` returns an `account_number`. Store it: it can't be recovered.
 2. Add time to the account before registering devices (otherwise `402 payment_required`):
    - Lightning: `GET /v1/plans`, then `POST /v1/invoices` with `Authorization: Bearer <account_number>` and `{"plan": "1d" | "7d" | "30d"}`, pay `bolt11`, and poll `GET /v1/invoices/{payment_hash}` until `status` is `"paid"`.
+   - Monero: `GET /v1/monero/plans`, then `POST /v1/monero/payments` with `{"plan": "30d" | "365d"}`, send `amount_xmr` to `address`, and poll `GET /v1/monero/payments/{id}` until `status` is `"paid"` (one confirmation).
    - Voucher: `POST /v1/vouchers/redeem` with `Authorization: Bearer <account_number>` and `{"code": "XXXX-XXXX-XXXX-XXXX"}`.
 3. Generate a WireGuard keypair yourself (`wg genkey | tee priv | wg pubkey`). Never send the private key.
 4. `POST /v1/devices` with `Authorization: Bearer <account_number>` and `{"public_key": "..."}` returns the device's `ipv4` and `ipv6`.
@@ -33,4 +34,7 @@ New devices reach the servers within 60 seconds.
 
 - Errors look like `{"error": {"code": "...", "message": "..."}}`.
 - Up to 5 devices per account. `DELETE /v1/devices/{public_key}` frees a slot.
+- `PUT /v1/vote` with `{"location": "<id from GET /v1/locations>"}` casts the account's one vote for the next server location.
+- `DELETE /v1/account` deletes the account and everything linked to it.
+- Human setup guide with WireGuard app links: /setup
 - Rate limits per IP: 5 new accounts and 30 authenticated requests per minute (`429 rate_limited`).

@@ -35,6 +35,8 @@
   // "phoenixd-hel" via Workers VPC. No public hostname; phoenixd listens on 127.0.0.1:9740.
   // Call it as env.PHOENIX.fetch("http://127.0.0.1:9740/createinvoice", ...) with Basic auth
   // using PHOENIX_LIMITED (the receive-only password). Never give the Worker the full password.
+  // Monero: add { "binding": "MONERO", "service_id": "..." } for monero-wallet-rpc
+  // (view-only wallet, 127.0.0.1:18082). Without it, Monero top-ups answer 503.
   "vpc_services": [
     { "binding": "PHOENIX", "service_id": "01a24dd4-13b5-73a2-b5f2-728c56671db8" }
   ],
@@ -46,7 +48,7 @@
   // Secrets, not in this file:
   //   ACCOUNT_HMAC_KEY   key for hashing account numbers and voucher codes
   //   RELAY_TOKENS       comma-separated tokens, one per VPN server
-  //   ADMIN_TOKEN        bearer token for POST /admin/v1/vouchers
+  //   ADMIN_TOKEN        bearer token for /admin/v1/vouchers and /admin/v1/mail
   //   COINOS_TOKEN       Coinos API bearer token (used when set; zero channel startup cost)
   //   PHOENIX_LIMITED    phoenixd http-password-limited-access (fallback when COINOS_TOKEN is unset)
   // Local: web/.dev.vars (not committed). Deployed: npx wrangler secret put <NAME>

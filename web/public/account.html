@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Account | nodata4sale</title>
+  <meta name="description" content="Create an account number, add time and set up your devices." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="taskbar">
+    <div class="wrap">
+      <a class="start" href="/">nodata4sale</a>
+      <nav aria-label="Main">
+        <a href="/setup">Setup guide</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/locations">Locations</a>
+        <a href="/account" aria-current="page">Account</a>
+      </nav>
+      <span class="tray">Beta</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Account</h1>
+      <p class="page-lead">Your account number is your login. Keep it somewhere safe: we can't recover it. New to WireGuard? Follow the <a href="/setup">setup guide</a>.</p>
+
+      <section class="window" id="signin">
+        <h2 class="titlebar">Sign in</h2>
+        <div class="window-body cols">
+          <div>
+            <label for="account-input">Account number</label>
+            <div class="row">
+              <input class="input mono" id="account-input" type="text" inputmode="numeric" autocomplete="off" placeholder="1234 5678 9012 3456" maxlength="24" />
+              <button class="btn primary" id="btn-signin" type="button">Sign in</button>
+            </div>
+            <p class="msg" id="signin-msg" role="status"></p>
+          </div>
+          <div>
+            <p>Don't have one? It takes one click and asks for nothing.</p>
+            <button class="btn" id="btn-create-account" type="button">Create account number</button>
+            <div class="tip hidden" id="new-account-box">
+              <p><strong>Write this down now.</strong> It's the only way into your account.</p>
+              <p class="big-number" id="new-account-number"></p>
+              <div class="row">
+                <button class="btn" id="btn-copy-account" type="button">Copy number</button>
+                <button class="btn primary" id="btn-use-account" type="button">Continue</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="hidden" id="dashboard">
+        <section class="window">
+          <h2 class="titlebar">Your account <small id="acct-short"></small></h2>
+          <div class="window-body">
+            <div class="account-meta">
+              <div><span>Account number</span><strong class="mono" id="acct-display"></strong></div>
+              <div><span>Status</span><span id="acct-badge"></span></div>
+              <div><span>Paid until</span><strong id="acct-paid-until"></strong></div>
+              <div><span>Devices</span><strong id="acct-devices-count"></strong></div>
+            </div>
+            <div class="row">
+              <button class="btn" id="btn-signout" type="button">Sign out</button>
+              <a class="btn" href="/locations">Vote for a location</a>
+              <button class="btn" id="btn-delete-account" type="button">Delete account</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="window">
+          <h2 class="titlebar">Add time</h2>
+          <div class="window-body">
+            <div class="pay-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected="true" aria-controls="pay-ln" id="tab-ln">Lightning</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="pay-xmr" id="tab-xmr">Monero</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="pay-voucher" id="tab-voucher">Voucher</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="pay-mail" id="tab-mail">Cash by mail</button>
+            </div>
+
+            <div class="pay-panel" role="tabpanel" id="pay-ln" aria-labelledby="tab-ln">
+              <p>Pick how much time to add, then pay the invoice from any Lightning wallet.</p>
+              <div class="row" id="ln-plans"></div>
+              <p class="msg" id="ln-msg" role="status"></p>
+              <div class="hidden" id="ln-invoice-box">
+                <div class="qr"><canvas id="ln-qr-canvas" width="240" height="240"></canvas></div>
+                <textarea class="textarea" id="ln-bolt11" rows="3" readonly aria-label="Lightning invoice"></textarea>
+                <div class="row">
+                  <button class="btn" id="btn-copy-bolt11" type="button">Copy invoice</button>
+                  <button class="btn" id="btn-check-invoice" type="button">Check payment</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pay-panel hidden" role="tabpanel" id="pay-xmr" aria-labelledby="tab-xmr">
+              <p>Pick how much time to add. We'll give you a one-time address. Send the exact amount or more.</p>
+              <div class="row" id="xmr-plans"></div>
+              <p class="msg" id="xmr-msg" role="status"></p>
+              <div class="hidden" id="xmr-box">
+                <div class="qr"><canvas id="xmr-qr-canvas" width="240" height="240"></canvas></div>
+                <p>Send <strong class="mono" id="xmr-amount"></strong> XMR to:</p>
+                <textarea class="textarea" id="xmr-address" rows="3" readonly aria-label="Monero address"></textarea>
+                <div class="row">
+                  <button class="btn" id="btn-copy-xmr" type="button">Copy address</button>
+                  <button class="btn" id="btn-check-xmr" type="button">Check payment</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pay-panel hidden" role="tabpanel" id="pay-voucher" aria-labelledby="tab-voucher">
+              <label for="voucher-input">Voucher code</label>
+              <div class="row">
+                <input class="input mono" id="voucher-input" type="text" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="24" />
+                <button class="btn" id="btn-redeem-voucher" type="button">Redeem</button>
+              </div>
+              <p class="msg" id="voucher-msg" role="status"></p>
+            </div>
+
+            <div class="pay-panel hidden" role="tabpanel" id="pay-mail" aria-labelledby="tab-mail">
+              <p>Write your account number on a piece of paper and post it with cash. Time is added when the envelope arrives.</p>
+              <p class="big-number" id="mail-number"></p>
+              <p><a href="/pricing#mail">Rates, the postal address and the first-time rule</a></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="window">
+          <h2 class="titlebar">Devices</h2>
+          <div class="window-body">
+            <p>Each device gets its own key and config. Your browser makes the key; the private half never leaves this page.</p>
+            <div class="row">
+              <button class="btn primary" id="btn-gen-register" type="button">Add a device</button>
+            </div>
+            <p class="msg" id="device-msg" role="status"></p>
+
+            <div class="hidden" id="config-output-box">
+              <h3>Your config</h3>
+              <p>Save it now: we can't show it again. Scan the code with the WireGuard app on your phone, or download the file for a computer.</p>
+              <div class="config">
+                <div>
+                  <textarea class="textarea" id="wg-conf-text" rows="11" readonly aria-label="WireGuard config"></textarea>
+                  <div class="row">
+                    <button class="btn primary" id="btn-download-conf" type="button">Download no-osl-01.conf</button>
+                    <button class="btn" id="btn-copy-conf" type="button">Copy config</button>
+                  </div>
+                </div>
+                <div class="qr"><canvas id="wg-qr-canvas" width="240" height="240"></canvas></div>
+              </div>
+            </div>
+
+            <h3>Registered devices</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Public key</th><th>Tunnel addresses</th><th><span class="hidden">Actions</span></th></tr></thead>
+                <tbody id="devices-tbody"></tbody>
+              </table>
+            </div>
+
+            <details>
+              <summary>Use a key I made myself</summary>
+              <p>Paste a WireGuard public key, for example from <code>wg genkey | wg pubkey</code>. You'll write the config yourself; the <a href="/setup#api">setup guide</a> shows the format.</p>
+              <div class="row">
+                <input class="input mono" id="manual-pubkey" type="text" placeholder="44-character public key" aria-label="WireGuard public key" />
+                <button class="btn" id="btn-register-manual" type="button">Register key</button>
+              </div>
+            </details>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <div class="wrap">
+      <span class="grow">nodata4sale.com, Oslo</span>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/cookies">Cookies</a>
+      <a href="/legal">Legal notice</a>
+      <a href="/setup#api">API</a>
+      <a href="https://github.com/InDaSky314/data4sale.no">Source code</a>
+    </div>
+  </footer>
+  <script type="module" src="/account.js"></script>
+</body>
+</html>
