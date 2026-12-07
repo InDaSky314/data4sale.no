@@ -1,5 +1,5 @@
 # nodata4sale.com WireGuard interface. Managed in the repo; edit there.
-# No [WireGuardPeer] sections: d4sd adds and removes peers at runtime,
+# No [WireGuardPeer] sections: nd4sd adds and removes peers at runtime,
 # so no list of users is ever written to disk.
 # The private key is generated on the server and never leaves it (except an offline backup).
 

@@ -22,10 +22,10 @@ enum PeerSource {
 
 impl PeerSource {
     fn from_env() -> Result<Self, String> {
-        if let Ok(url) = env::var("D4S_API_URL") {
+        if let Ok(url) = env::var("ND4S_API_URL") {
             let url = url.trim().to_string();
             if !url.starts_with("https://") {
-                return Err("D4S_API_URL must start with https://".to_string());
+                return Err("ND4S_API_URL must start with https://".to_string());
             }
             let token = load_relay_token()?;
             let config = ureq::Agent::config_builder()
@@ -35,7 +35,7 @@ impl PeerSource {
             Ok(Self::Http { url, token, agent })
         } else {
             let path =
-                env::var("D4S_PEERS_FILE").unwrap_or_else(|_| "/run/d4sd/peers.json".to_string());
+                env::var("ND4S_PEERS_FILE").unwrap_or_else(|_| "/run/nd4sd/peers.json".to_string());
             Ok(Self::File { path })
         }
     }
@@ -53,7 +53,7 @@ impl PeerSource {
                 let mut resp = agent
                     .get(url)
                     .header("Authorization", &format!("Bearer {token}"))
-                    .header("User-Agent", "d4sd/0.1")
+                    .header("User-Agent", "nd4sd/0.1")
                     .call()
                     .map_err(|e| format!("http GET failed: {e}"))?;
                 resp.body_mut()
@@ -70,17 +70,17 @@ impl PeerSource {
 }
 
 fn load_relay_token() -> Result<String, String> {
-    if let Ok(path) = env::var("D4S_RELAY_TOKEN_FILE") {
+    if let Ok(path) = env::var("ND4S_RELAY_TOKEN_FILE") {
         let token = fs::read_to_string(&path)
-            .map_err(|e| format!("failed to read D4S_RELAY_TOKEN_FILE ({path}): {e}"))?;
+            .map_err(|e| format!("failed to read ND4S_RELAY_TOKEN_FILE ({path}): {e}"))?;
         let trimmed = token.trim().to_string();
         if trimmed.is_empty() {
-            return Err(format!("D4S_RELAY_TOKEN_FILE ({path}) is empty"));
+            return Err(format!("ND4S_RELAY_TOKEN_FILE ({path}) is empty"));
         }
         return Ok(trimmed);
     }
 
-    if let Ok(token) = env::var("D4S_RELAY_TOKEN") {
+    if let Ok(token) = env::var("ND4S_RELAY_TOKEN") {
         let trimmed = token.trim().to_string();
         if !trimmed.is_empty() {
             return Ok(trimmed);
@@ -88,7 +88,7 @@ fn load_relay_token() -> Result<String, String> {
     }
 
     Err(
-        "D4S_API_URL is set, but neither D4S_RELAY_TOKEN_FILE nor D4S_RELAY_TOKEN is configured"
+        "ND4S_API_URL is set, but neither ND4S_RELAY_TOKEN_FILE nor ND4S_RELAY_TOKEN is configured"
             .to_string(),
     )
 }
@@ -111,7 +111,7 @@ fn run_tick(iface: &str, source: &PeerSource) -> Result<(), String> {
     // Counts only: never log keys or IPs.
     let invalid = resp.peers.iter().filter(|p| !p.is_valid()).count();
     eprintln!(
-        "d4sd: sync ok (snapshot={} desired={} invalid={invalid} live={} +{} -{} ~{})",
+        "nd4sd: sync ok (snapshot={} desired={} invalid={invalid} live={} +{} -{} ~{})",
         resp.generated_at,
         resp.peers.len(),
         live.len(),
@@ -123,8 +123,8 @@ fn run_tick(iface: &str, source: &PeerSource) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
-    let iface = env::var("D4S_WG_IFACE").unwrap_or_else(|_| "wg0".to_string());
-    let poll_secs: u64 = env::var("D4S_POLL_SECS")
+    let iface = env::var("ND4S_WG_IFACE").unwrap_or_else(|_| "wg0".to_string());
+    let poll_secs: u64 = env::var("ND4S_POLL_SECS")
         .ok()
         .and_then(|v| v.parse().ok())
         .filter(|&s| s > 0)
@@ -134,13 +134,13 @@ fn main() -> ExitCode {
     let source = match PeerSource::from_env() {
         Ok(s) => s,
         Err(err) => {
-            eprintln!("d4sd: config error: {err}");
+            eprintln!("nd4sd: config error: {err}");
             return ExitCode::FAILURE;
         }
     };
 
     eprintln!(
-        "d4sd: starting (iface={iface} source={} poll_secs={poll_secs} once={once})",
+        "nd4sd: starting (iface={iface} source={} poll_secs={poll_secs} once={once})",
         source.describe()
     );
 
@@ -148,7 +148,7 @@ fn main() -> ExitCode {
         match run_tick(&iface, &source) {
             Ok(()) if once => return ExitCode::SUCCESS,
             Err(err) => {
-                eprintln!("d4sd: tick error: {err}");
+                eprintln!("nd4sd: tick error: {err}");
                 if once {
                     return ExitCode::FAILURE;
                 }

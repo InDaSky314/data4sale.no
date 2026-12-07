@@ -1,30 +1,30 @@
-# d4sd: keeps wg0's peers in step with the account API. Managed in the repo; edit there.
+# nd4sd: keeps wg0's peers in step with the account API. Managed in the repo; edit there.
 
 [Unit]
-Description=data4sale WireGuard peer sync (d4sd)
+Description=data4sale WireGuard peer sync (nd4sd)
 After=network-online.target systemd-networkd.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/d4sd
+ExecStart=/usr/local/bin/nd4sd
 Restart=always
 RestartSec=5
 
 # Throwaway user whose only privilege is managing network interfaces
 DynamicUser=yes
-RuntimeDirectory=d4sd
+RuntimeDirectory=nd4sd
 RuntimeDirectoryMode=0700
 AmbientCapabilities=CAP_NET_ADMIN
 CapabilityBoundingSet=CAP_NET_ADMIN
 
-# Settings: D4S_API_URL, D4S_PEERS_FILE, D4S_WG_IFACE, D4S_POLL_SECS
-EnvironmentFile=-/etc/d4sd/d4sd.env
+# Settings: ND4S_API_URL, ND4S_PEERS_FILE, ND4S_WG_IFACE, ND4S_POLL_SECS
+EnvironmentFile=-/etc/nd4sd/nd4sd.env
 
-# With D4S_API_URL, put the relay token in /etc/d4sd/relay.token (root, mode 600)
-# and uncomment these, so the token never appears in the process environment:
-#LoadCredential=relay_token:/etc/d4sd/relay.token
-#Environment=D4S_RELAY_TOKEN_FILE=%d/relay_token
+# Relay token lives in /etc/nd4sd/relay.token (root, mode 600) and is passed as a
+# credential, so it never appears in the process environment.
+LoadCredential=relay_token:/etc/nd4sd/relay.token
+Environment=ND4S_RELAY_TOKEN_FILE=%d/relay_token
 
 NoNewPrivileges=yes
 ProtectSystem=strict

@@ -6,6 +6,9 @@
   "routes": [
     { "pattern": "nodata4sale.com", "custom_domain": true }
   ],
+  // Only serve on nodata4sale.com, so every request passes the zone's security settings.
+  "workers_dev": false,
+  "preview_urls": false,
 
   // Website files; API paths always go to the Worker
   "assets": {

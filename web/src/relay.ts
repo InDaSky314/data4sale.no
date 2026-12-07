@@ -1,5 +1,5 @@
 import { now, tunnelAddresses } from "./accounts";
-import { error, json } from "./http";
+import { clientKey, error, json } from "./http";
 
 const encoder = new TextEncoder();
 
@@ -8,6 +8,8 @@ async function sha256(text: string): Promise<ArrayBuffer> {
 }
 
 async function isRelay(request: Request, env: Env): Promise<boolean> {
+	const { success } = await env.AUTH_LIMIT.limit({ key: `relay:${clientKey(request)}` });
+	if (!success) return false;
 	const header = request.headers.get("Authorization") ?? "";
 	const token = header.replace(/^Bearer\s+/i, "");
 	if (!token) return false;

@@ -1,5 +1,5 @@
 import { type Account, now } from "./accounts";
-import { error, json } from "./http";
+import { clientKey, error, json } from "./http";
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 chars, no 0/O/1/I
 const CODE_LEN = 16;
@@ -18,6 +18,8 @@ async function sha256(text: string): Promise<ArrayBuffer> {
 export async function isAdmin(request: Request, env: Env): Promise<boolean> {
 	const expected = env.ADMIN_TOKEN?.trim();
 	if (!expected) return false;
+	const { success } = await env.AUTH_LIMIT.limit({ key: `admin:${clientKey(request)}` });
+	if (!success) return false;
 	const header = request.headers.get("Authorization") ?? "";
 	const token = header.replace(/^Bearer\s+/i, "").trim();
 	if (!token) return false;
@@ -114,13 +116,14 @@ export async function redeemVoucher(request: Request, account: Account, env: Env
 		return error(404, "invalid_voucher", "Invalid or already-used voucher code.");
 	}
 
-	const base = Math.max(account.paid_until, now());
-	const updated = base + consumed.days * 86400;
-	await env.DB.prepare("UPDATE accounts SET paid_until = ? WHERE id = ?").bind(updated, account.id).run();
+	// Computed in the database, so a payment credited at the same moment isn't overwritten.
+	const updated = await env.DB.prepare("UPDATE accounts SET paid_until = max(paid_until, ?) + ? WHERE id = ? RETURNING paid_until")
+		.bind(now(), consumed.days * 86400, account.id)
+		.first<{ paid_until: number }>();
 
 	return json({
 		days_added: consumed.days,
-		paid_until: iso(updated),
+		paid_until: iso(updated?.paid_until ?? now()),
 		active: true,
 	});
 }

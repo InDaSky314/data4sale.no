@@ -19,9 +19,9 @@ Status: draft plan for the proof of concept. Decisions still open are marked **D
                                                                         │
  Browser: website                                                       ├─ unbound (DNS for clients)
    - generates keypair locally   Account API (Worker + database)        │
-   - registers public key  ────▶  account number → keys, paid-until     └─ d4sd (Rust daemon)
+   - registers public key  ────▶  account number → keys, paid-until     └─ nd4sd (Rust daemon)
    - builds .conf / QR locally          ▲                                      │
-                                        └───── d4sd fetches active keys ───────┘
+                                        └───── nd4sd fetches active keys ──────┘
  Agents ─────── MCP gateway (Worker) ──▶ Account API                          (outbound HTTPS only)
 ```
 
@@ -32,11 +32,11 @@ Status: draft plan for the proof of concept. Decisions still open are marked **D
 | **wg0** | Kernel WireGuard on UDP 51820. Server address `10.64.0.1/16` and `fd64:da7a::1/64` | systemd-networkd files in `infra/etc/systemd/network/` (no `wg-quick`) |
 | **nftables** | Default-drop firewall, NAT for clients, abuse limits | `infra/etc/nftables.conf` (done) |
 | **unbound** | DNS resolver for clients, listening only on the tunnel addresses. No query logging, DNSSEC, QNAME minimisation | `infra/etc/unbound/unbound.conf.d/` |
-| **d4sd** | Keeps wg0's peers in step with the account API (details below) | Static binary plus a systemd unit in `infra/` |
+| **nd4sd** | Keeps wg0's peers in step with the account API (details below) | Static binary plus a systemd unit in `infra/` |
 
-Peers are never written to a config file. d4sd adds and removes them at runtime, so a reboot leaves no trace of who was connected.
+Peers are never written to a config file. nd4sd adds and removes them at runtime, so a reboot leaves no trace of who was connected.
 
-### d4sd, the daemon
+### nd4sd, the daemon
 - **Sync:** every 60 seconds, fetches the active key list from the account API (each entry: public key, tunnel IPv4, tunnel IPv6, expiry). It adds missing peers and removes ones that are gone or expired.
 - **Idle wipe:** every 60 seconds, any peer with no handshake for 3 minutes is removed and re-added. This erases WireGuard's stored last IP and handshake time, so the live peer table shows only people connected right now.
 - **No user logging:** it never logs keys, IPs or per-user traffic. At most it reports aggregate counts (peers connected, total bytes).
@@ -60,7 +60,7 @@ VPN servers **pull**; the account side never connects to them.
 
 - **One read-only endpoint** on the account side: `GET /relay/v1/peers`. It returns the active peers as JSON (public key, tunnel IPv4, tunnel IPv6, `expires_at`). Built and tested locally.
 - Each VPN server has its own **relay token** (the `RELAY_TOKENS` secret, comma-separated), sent as `Authorization: Bearer`. A token can be revoked without touching the others.
-- **HTTPS only.** d4sd checks the certificate normally.
+- **HTTPS only.** nd4sd checks the certificate normally.
 - **Nothing is reported back** about users. A VPN server can optionally report aggregate health (up, peer count) through the same channel later.
 
 Why pull: the account side holds no SSH keys or credentials for VPN servers. If it's ever compromised, the worst it can do is serve a wrong key list, which gives someone free VPN access but no shell on a server.
@@ -86,9 +86,9 @@ The public API (website, key registration, MCP gateway) is a separate set of end
 ## What lives on the VPN server
 
 The complete list once the build is finished. Anything not here shouldn't exist:
-- Debian packages: `nftables`, `unbound`, and `wireguard-tools` (d4sd runs `wg`)
+- Debian packages: `nftables`, `unbound`, and `wireguard-tools` (nd4sd runs `wg`)
 - The config files from `infra/etc/`
-- `/usr/local/bin/d4sd` and its systemd unit
+- `/usr/local/bin/nd4sd` and its systemd unit
 - The WireGuard server private key (root-only file)
 
 ## Server resources
@@ -102,8 +102,8 @@ The complete list once the build is finished. Anything not here shouldn't exist:
 
 1. **Base hardening** (done): SSH, firewall, kernel settings, logs in RAM.
 2. **Tunnel by hand** (done): wg0 via networkd plus unbound, one test peer added by hand. IPv4, IPv6, DNS leak and speed tests passed (about 77 Mbit/s down, 45 up).
-3. **d4sd v0** (built, not yet running as a service): reads keys from a local JSON file or the API. Sync, idle wipe, address checks and the sandboxed service.
-4. **Account API and website** (built and tested locally): account numbers, key registration, browser-side config generation, then point d4sd at the API.
+3. **nd4sd v0** (built, not yet running as a service): reads keys from a local JSON file or the API. Sync, idle wipe, address checks and the sandboxed service.
+4. **Account API and website** (built and tested locally): account numbers, key registration, browser-side config generation, then point nd4sd at the API.
 5. **Payments:** Lightning (built). Monero (built, needs a view-only wallet behind Workers VPC). Cash by mail through `POST /admin/v1/mail`.
 6. **Launch prep:** website with setup guide, waitlist, location voting, and draft privacy policy, terms, cookies and legal notice (built). Still to do: operator details, the legal checks (Norwegian IP retention, VAT, bookkeeping), a postal address, Monero prices.
 
@@ -118,20 +118,20 @@ Later: Alpine running entirely in RAM, bare metal with memory encryption, extra 
 | SSH logins and failures, `sudo` use | WireGuard handshakes, peers or endpoint IPs |
 | Service starts, stops and crashes | DNS queries |
 | Kernel errors, package updates | Connections passing through NAT |
-| d4sd errors and aggregate counts | Which key is connected, or when |
+| nd4sd errors and aggregate counts | Which key is connected, or when |
 
 How the "never" column is enforced:
 - WireGuard's kernel module doesn't log connections (its debug output stays off).
 - No nftables rule uses `log`, and logging of odd-looking packets ("martians") is off.
 - unbound runs with query logging off.
-- d4sd never prints keys, IPs or per-user numbers.
+- nd4sd never prints keys, IPs or per-user numbers.
 - Check: before launch, and after any change, search the logs for tunnel addresses (`10.64.`, `fd64:da7a:`) and public keys. They must never appear.
 
 Admin logs stay in RAM (journald). `wtmp` and `lastlog` record only our own SSH logins, so they stay. Later, SSH and `sudo` logs could be shipped off the server to a box we control, so an intruder can't erase them.
 
 ## Recovery and rebuild
 
-- **Reboot or crash:** systemd starts nftables, wg0, unbound and d4sd. d4sd fetches the key list within 60 seconds, and WireGuard apps reconnect by themselves. Expected downtime is about a minute.
+- **Reboot or crash:** systemd starts nftables, wg0, unbound and nd4sd. nd4sd fetches the key list within 60 seconds, and WireGuard apps reconnect by themselves. Expected downtime is about a minute.
 - **Server lost entirely:** set up a new VPS from `infra/`, restore the WireGuard server private key, then point DNS at the new IP.
 - **The WireGuard server private key must be backed up offline** (for example in a password manager). Every user's config pins the server's public key, so losing it breaks every config at once.
 - **The account HMAC key (`ACCOUNT_HMAC_KEY`) must be backed up offline too.** Account numbers are looked up by their HMAC, so losing or changing the key locks every user out of their account.
@@ -145,11 +145,11 @@ The proof of concept stays on Debian 13 until phase 4 works. After that, the pla
 - Packages come from a local cache on the boot partition.
 - A reboot restores exactly the built state; nothing changed by hand survives.
 
-What changes in the move: Alpine uses OpenRC instead of systemd, so the networkd, journald and systemd unit files need OpenRC equivalents (wg0 via `/etc/network/interfaces` or a start script, busybox syslogd with logs kept in RAM). nftables, sysctl, unbound and the d4sd binary carry over unchanged.
+What changes in the move: Alpine uses OpenRC instead of systemd, so the networkd, journald and systemd unit files need OpenRC equivalents (wg0 via `/etc/network/interfaces` or a start script, busybox syslogd with logs kept in RAM). nftables, sysctl, unbound and the nd4sd binary carry over unchanged.
 
 On a VPS the hypervisor can still read RAM, so Alpine diskless is mainly for cleanliness and "nothing on disk" there. It becomes a real security gain on bare metal.
 
-## Language: Rust for d4sd
+## Language: Rust for nd4sd
 
 Rust compiles to one static binary (musl), so the server needs no runtime or libraries, and it's memory-safe without a garbage collector. Mullvad's own app is written in Rust. Rust projects do use libraries ("crates"), but they're compiled in at build time, so nothing extra is installed on the server. Keep crates few and check them with `cargo audit`. Go would be an equally good choice. Python or Node would mean a runtime and packages on every VPN server.
 
@@ -195,3 +195,7 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 1. Whether unbound should block ads and trackers by default, as an opt-in, or not at all.
 2. Whether to offer extra WireGuard ports at launch, for networks that block 51820.
 3. How long admin logs stay in RAM: currently 1 day; 7 days gives more time to notice an intrusion.
+
+## To do later
+
+- **DNSSEC for nodata4sale.net.** VPN apps connect to `no-osl-01.nodata4sale.net`, which is on Porkbun's nameservers without DNSSEC. A spoofed DNS answer can't break WireGuard's encryption (the server's public key is pinned in each config), but it could stop someone connecting. Fix: add the domain to Cloudflare (Free plan), keep the `no-osl-01` A and AAAA records as **DNS only** (proxying breaks WireGuard), delete Porkbun's parking and email forwarding records, switch the nameservers at Porkbun, then enable DNSSEC in Cloudflare and paste the DS record into Porkbun. Add the same SPF, DMARC, null MX and CAA records as nodata4sale.com.

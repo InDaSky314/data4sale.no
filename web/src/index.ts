@@ -12,11 +12,17 @@ import { joinWaitlist, leaveWaitlist, waitlistCount } from "./waitlist";
 
 // Must match the second cron in wrangler.jsonc
 const INVOICE_SWEEP_CRON = "*/5 * * * *";
+const MAX_BODY_BYTES = 8192;
 
 export default {
 	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
 		const route = `${request.method} ${url.pathname}`;
+
+		const length = Number(request.headers.get("Content-Length") ?? 0);
+		if (length > MAX_BODY_BYTES || (request.body && !request.headers.has("Content-Length"))) {
+			return error(413, "body_too_large", `Request bodies must be under ${MAX_BODY_BYTES} bytes with a Content-Length.`);
+		}
 
 		switch (route) {
 			case "GET /health":

@@ -9,10 +9,10 @@ Server configuration for `no-osl-01`. Everything under `etc/` mirrors its path o
 | `etc/sysctl.d/99-data4sale.conf` | Forwarding for WireGuard, network and kernel hardening, BBR |
 | `etc/modules-load.d/data4sale.conf` | Loads conntrack and BBR at boot so the kernel settings apply |
 | `etc/systemd/journald.conf.d/10-data4sale.conf` | Logs kept in RAM only, max 32 MB and 1 day |
-| `etc/systemd/network/50-wg0.netdev` | WireGuard interface `wg0` on UDP 51820. No peers: d4sd adds them at runtime |
+| `etc/systemd/network/50-wg0.netdev` | WireGuard interface `wg0` on UDP 51820. No peers: nd4sd adds them at runtime |
 | `etc/systemd/network/50-wg0.network` | `wg0` addresses `10.64.0.1/16` and `fd64:da7a::1/64` |
 | `etc/unbound/unbound.conf.d/data4sale.conf` | DNS for VPN clients, inside the tunnel only, no query logging |
-| `etc/systemd/system/d4sd.service` | Runs d4sd as a sandboxed throwaway user (see `daemon/`) |
+| `etc/systemd/system/nd4sd.service` | Runs nd4sd as a sandboxed throwaway user (see `daemon/`) |
 
 ## First-time setup (new server)
 
