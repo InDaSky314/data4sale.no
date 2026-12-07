@@ -5,14 +5,8 @@ import { error, json } from "./http";
 // Edit this list to add or retire candidates; votes for a removed id are ignored.
 const CANDIDATES = [
 	{ id: "md-kiv", city: "Chișinău", country: "Moldova", country_code: "MD", lat: 47.01, lon: 28.86, goal: 50 },
-	{ id: "is-rey", city: "Reykjavík", country: "Iceland", country_code: "IS", lat: 64.15, lon: -21.94, goal: 150 },
 	{ id: "ch-zrh", city: "Zürich", country: "Switzerland", country_code: "CH", lat: 47.37, lon: 8.54, goal: 150 },
-	{ id: "li-vad", city: "Vaduz", country: "Liechtenstein", country_code: "LI", lat: 47.14, lon: 9.52, goal: 200 },
-	{ id: "ad-alv", city: "Andorra la Vella", country: "Andorra", country_code: "AD", lat: 42.51, lon: 1.52, goal: 200 },
-	{ id: "ro-buh", city: "Bucharest", country: "Romania", country_code: "RO", lat: 44.43, lon: 26.1, goal: 100 },
-	{ id: "lu-lux", city: "Luxembourg", country: "Luxembourg", country_code: "LU", lat: 49.61, lon: 6.13, goal: 150 },
-	{ id: "ee-tll", city: "Tallinn", country: "Estonia", country_code: "EE", lat: 59.44, lon: 24.75, goal: 100 },
-	{ id: "se-sto", city: "Stockholm", country: "Sweden", country_code: "SE", lat: 59.33, lon: 18.07, goal: 100 },
+	{ id: "is-rey", city: "Reykjavík", country: "Iceland", country_code: "IS", lat: 64.15, lon: -21.94, goal: 150 },
 ];
 
 export async function listLocations(env: Env): Promise<Response> {

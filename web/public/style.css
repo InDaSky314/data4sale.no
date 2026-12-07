@@ -369,10 +369,21 @@ label {
 
 .hero h1 {
   color: var(--light);
-  font-size: clamp(36px, 6vw, 64px);
-  letter-spacing: -0.03em;
+  font-family: var(--sans);
+  font-weight: 800;
+  font-size: clamp(38px, 6.2vw, 66px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
   margin: 0 0 20px;
-  text-shadow: 3px 3px 0 rgb(0 0 0 / 0.3);
+  text-shadow: 0 4px 20px rgb(0 0 0 / 0.35), 2px 2px 0 rgb(0 0 0 / 0.35);
+}
+
+.hero-accent {
+  color: #fde047;
+  text-decoration: underline;
+  text-decoration-color: rgb(253 224 71 / 0.45);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 4px;
 }
 
 .hero h1 + p {
@@ -634,17 +645,54 @@ td {
 
 .platforms {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.platform {
+  background: var(--light);
+  box-shadow: var(--sunken);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.platform-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.platform-icon {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--face);
+  box-shadow: var(--raised);
+  color: var(--title);
+  flex-shrink: 0;
+}
+
+.platform-icon svg {
+  width: 19px;
+  height: 19px;
 }
 
 .platform h3 {
-  margin: 0 0 6px;
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 16px;
 }
 
 .platform p {
-  margin: 0 0 12px;
-  font-size: 15px;
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .platform .row {
@@ -756,14 +804,154 @@ pre.code {
 
 .map {
   position: relative;
-  background: #174a50;
+  background: radial-gradient(circle at 50% 42%, #13283d 0%, #09131e 100%);
   box-shadow: var(--sunken);
+  overflow: hidden;
+  border: 1px solid #1e3a52;
 }
 
 .map img {
   display: block;
   width: 100%;
   height: auto;
+  opacity: 0.48;
+  filter: hue-rotate(15deg) saturate(0.85) brightness(0.95);
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.map-grid line {
+  stroke: rgb(148 197 255 / 0.08);
+  stroke-width: 1;
+}
+
+.map-arc {
+  fill: none;
+  stroke: rgb(56 189 248 / 0.45);
+  stroke-width: 2.2;
+  stroke-dasharray: 6 6;
+  animation: mapDash 18s linear infinite;
+}
+
+.map-arc.active {
+  stroke: #fde047;
+  stroke-width: 3;
+}
+
+@keyframes mapDash {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
+.map-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.map-node .node-halo {
+  fill: rgb(56 189 248 / 0.14);
+  transition: r 0.15s ease, fill 0.15s ease;
+}
+
+.map-node:hover .node-halo,
+.map-node:focus .node-halo {
+  fill: rgb(253 224 71 / 0.25);
+}
+
+.map-node .node-track {
+  fill: #0b1622;
+  stroke: rgb(148 197 255 / 0.35);
+  stroke-width: 3.5;
+}
+
+.map-node .node-progress {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.map-node.voted .node-progress,
+.map-node.unlocked .node-progress {
+  stroke: #fde047;
+}
+
+.map-node .node-core {
+  fill: #38bdf8;
+}
+
+.map-node.voted .node-core {
+  fill: #fde047;
+}
+
+.live-pulse {
+  fill: rgb(34 197 94 / 0.24);
+  animation: radarPulse 2.4s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes radarPulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.live-ring {
+  fill: #0b1622;
+  stroke: #22c55e;
+  stroke-width: 3.5;
+}
+
+.live-core {
+  fill: #22c55e;
+}
+
+.node-tag-bg {
+  fill: rgb(9 19 30 / 0.88);
+  stroke: rgb(56 189 248 / 0.55);
+  stroke-width: 1.5;
+}
+
+.node-tag-bg.live {
+  stroke: #22c55e;
+}
+
+.node-tag {
+  fill: #e2e8f0;
+  font: 700 13px var(--mono);
+  letter-spacing: 0.04em;
+}
+
+.node-tag.live {
+  fill: #86efac;
+}
+
+.map-hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 7px 12px;
+  background: rgb(9 19 30 / 0.9);
+  border-top: 1px solid rgb(56 189 248 / 0.3);
+  color: #cbd5e1;
+  font: 12px var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pin {

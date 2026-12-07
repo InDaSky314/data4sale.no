@@ -32,9 +32,11 @@
           <div class="vote-grid">
             <figure class="map-figure">
               <div class="map" id="map">
-                <img src="/map.svg" alt="" width="780" height="930" />
+                <img src="/map.svg" alt="Europe relay network map" width="780" height="930" />
+                <svg class="map-overlay" id="map-overlay" viewBox="0 0 780 930" role="img" aria-label="Interactive network map"></svg>
+                <div class="map-hud" id="map-hud">LIVE · Oslo, Norway (no-osl-01.nodata4sale.net)</div>
               </div>
-              <figcaption class="small muted">Yellow is live. Outlined squares fill up as cities get closer to their goal.</figcaption>
+              <figcaption class="small muted">Green pulse is live. Hover or click any candidate node to inspect or vote.</figcaption>
             </figure>
             <div>
               <p id="vote-help">To vote, <a href="/account">sign in or create an account number</a>. Voting is free. You can move your vote at any time.</p>
