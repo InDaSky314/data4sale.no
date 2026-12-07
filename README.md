@@ -1,10 +1,10 @@
 # nodata4sale.com
 
-Is your data for sale? **.NO**
+Your data is **not for sale.**
 
 An open-source WireGuard VPN in Oslo, Norway. No email, no name: just an account number. No logs of what you do.
 
-Status: proof of concept. Not open to users yet.
+Status: proof of concept. Currently in beta. Bug bounties available, maybe a drink or snack if your close to me or a voucher if not.
 
 ## Repository
 
