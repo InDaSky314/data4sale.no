@@ -34,13 +34,23 @@
 | Y | Yule | Traditional spiced winter holiday ale |
 | Z | Zwickelbier | Unfiltered, unpasteurized German cellar lager |
 
-To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page:
+Which number to bump:
+
+- **Minor** (`0.5.0` → `0.6.0`): a real step forward, such as a new feature or a change in how the service works. It gets the next name.
+- **Patch** (`0.5.0` → `0.5.1`): small changes and fixes, such as wording, styling or a bug fix. It keeps the current name.
+- Not every commit needs a release. Bump when a set of changes is deployed, and list them under the new version.
+
+To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page, add an entry below, then tag it (`git tag -a v0.5.1 -m 'v0.5.1 "Condition"'`):
 
 ```bash
-sed -i 's/v0.5.0 Condition/v1.0.0 Altbier/' web/public/*.html
+sed -i 's/v0.5.1 Condition/v0.5.2 Condition/' web/public/*.html
 ```
 
 ---
+
+## v0.5.1 — "Condition" (2026-12-09)
+- Account page marks devices without a post-quantum preshared key and offers an Upgrade button that swaps the device for a new config. `GET /v1/account` now returns `has_preshared_key` for each device.
+- Versioning rules for minor and patch releases written down in this changelog.
 
 ## v0.5.0 — "Condition" (2026-12-09)
 - Post-quantum protection, phase 1: every new device gets a random WireGuard preshared key, stored encrypted (AES-GCM) and returned once by `POST /v1/devices`. Browser configs include it, and `nd4sd` sets it through stdin. Devices added before this keep working without one until they're added again.
