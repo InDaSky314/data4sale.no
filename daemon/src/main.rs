@@ -53,7 +53,7 @@ impl PeerSource {
                 let mut resp = agent
                     .get(url)
                     .header("Authorization", &format!("Bearer {token}"))
-                    .header("User-Agent", "nd4sd/0.1")
+                    .header("User-Agent", concat!("nd4sd/", env!("CARGO_PKG_VERSION")))
                     .call()
                     .map_err(|e| format!("http GET failed: {e}"))?;
                 resp.body_mut()

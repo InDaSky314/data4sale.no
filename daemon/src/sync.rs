@@ -98,7 +98,10 @@ pub fn compute_plan(desired: &[DesiredPeer], live: &[LivePeer], now: u64) -> Syn
         } else {
             lp.has_endpoint
         };
-        if idle || !same_allowed_ips(&lp.allowed_ips, &dp.allowed_ips()) || lp.preshared_key != dp.preshared_key {
+        if idle
+            || !same_allowed_ips(&lp.allowed_ips, &dp.allowed_ips())
+            || lp.preshared_key != dp.preshared_key
+        {
             plan.reset.push((*dp).clone());
         }
     }
@@ -192,7 +195,10 @@ mod tests {
 
         let mut live_psk = live(KEY_A, 1000 - 30, true);
         live_psk.preshared_key = Some(KEY_B.to_string());
-        assert_eq!(compute_plan(&[with_psk], &[live_psk], 1000), SyncPlan::default());
+        assert_eq!(
+            compute_plan(&[with_psk], &[live_psk], 1000),
+            SyncPlan::default()
+        );
     }
 
     #[test]

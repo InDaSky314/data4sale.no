@@ -1,6 +1,6 @@
 # Architecture
 
-Status: proof of concept, live at nodata4sale.com but not open to users yet. Open questions are at the end.
+Status: proof of concept in beta, live at nodata4sale.com. Open questions are at the end.
 
 ## Principles
 
@@ -30,7 +30,7 @@ Status: proof of concept, live at nodata4sale.com but not open to users yet. Ope
 | Component | What it does | Configured by |
 |---|---|---|
 | **wg0** | Kernel WireGuard on UDP 51820. Server address `10.64.0.1/16` and `fd64:da7a::1/64` | systemd-networkd files in `infra/etc/systemd/network/` (no `wg-quick`) |
-| **nftables** | Default-drop firewall, NAT for clients, abuse limits | `infra/etc/nftables.conf` |
+| **nftables** | Default-drop firewall, NAT for clients, abuse limits, no client access to private or reserved addresses | `infra/etc/nftables.conf` |
 | **unbound** | DNS resolver for clients, listening only on the tunnel addresses. No query logging, DNSSEC, QNAME minimisation | `infra/etc/unbound/unbound.conf.d/` |
 | **nd4sd** | Keeps wg0's peers in step with the account API (details below) | Static binary plus a systemd unit in `infra/` |
 
@@ -95,7 +95,7 @@ The complete list once the build is finished. Anything not here shouldn't exist:
 
 `no-osl-01`: 1 vCPU (Xeon E5-2660 v3, KVM), 1 GB RAM, 15 GB disk.
 - **RAM and disk** are plenty: each peer is a few hundred bytes, and unbound needs about 30 MB.
-- **CPU** is the likely limit. WireGuard on one older core probably manages a few hundred Mbit/s in total; measure it in phase 1.
+- **CPU** is the likely limit. WireGuard on one older core probably manages a few hundred Mbit/s in total; the 0.9 load test measures it.
 - **Bandwidth allowance:** check the EDIS plan's monthly traffic, since that decides how many users fit.
 
 ## Phases
@@ -218,9 +218,9 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
   | `DELETE /v1/account` | Delete the account, its devices, vote and open payments |
   | `GET /v1/relays` | Public list of VPN servers: endpoint, public key, DNS, map position |
   | `GET /v1/locations` | Candidate locations with vote counts and goals |
-  | `PUT /v1/vote`, `DELETE /v1/vote` | Cast, move or remove the account's one vote (`{ "location": "se-sto" }`) |
-  | `GET /v1/plans`, `POST /v1/invoices`, `GET /v1/invoices/{hash}` | Lightning top-ups |
-  | `GET /v1/monero/plans`, `POST /v1/monero/payments`, `GET /v1/monero/payments/{id}` | Monero top-ups: a new subaddress per payment |
+  | `PUT /v1/vote`, `DELETE /v1/vote` | Cast, move or remove the account's one vote (`{ "location": "md-kiv" }`) |
+  | `GET /v1/plans`, `POST /v1/invoices`, `GET /v1/invoices/{hash}` | Lightning top-ups (at most 5 open invoices per account) |
+  | `GET /v1/monero/plans`, `POST /v1/monero/payments`, `GET /v1/monero/payments/{id}` | Monero top-ups: a new subaddress per payment (at most 5 open per account) |
   | `POST /v1/vouchers/redeem` | Redeem a voucher |
   | `GET /v1/mail` | Postal address, accepted cash currencies and rates, and the wall of currencies seen |
   | `POST /admin/v1/vouchers`, `POST /admin/v1/mail` | Admin token: create vouchers; credit an envelope |

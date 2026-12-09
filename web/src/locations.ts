@@ -30,7 +30,7 @@ export async function castVote(request: Request, account: Account, env: Env): Pr
 	try {
 		body = await request.json();
 	} catch {
-		return error(400, "invalid_request", 'Send JSON: { "location": "se-sto" }');
+		return error(400, "invalid_request", 'Send JSON: { "location": "md-kiv" }');
 	}
 	const id = (body as { location?: unknown })?.location;
 	if (!CANDIDATES.some((c) => c.id === id)) {

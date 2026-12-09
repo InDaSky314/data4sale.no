@@ -516,6 +516,16 @@
           },
           "503": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Too many open invoices (5 per account), or rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -703,6 +713,16 @@
           },
           "503": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "description": "Too many open payments (5 per account), or rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }

@@ -1,6 +1,6 @@
 {
   "name": "data4sale-web",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "db:migrate": "wrangler d1 migrations apply data4sale --local",
     "types": "wrangler types",
     "typecheck": "wrangler types >/dev/null && tsc --noEmit",
+    "test": "node --test test/*.test.js",
     "flags": "node scripts/flags.js"
   },
   "devDependencies": {

@@ -8,6 +8,8 @@ const INVOICE_TTL_SECS = 900; // 15 minutes
 const LATE_PAYMENT_GRACE_SECS = 7 * 86400;
 // Provider lookups per cron run, kept under the Workers subrequest limit.
 const SWEEP_BATCH = 40;
+// Open invoices per account, so nobody can fill the database with unpaid ones.
+const MAX_OPEN_INVOICES = 5;
 
 export const PLANS = [
 	{ id: "1d", label: "1 day", days: 1, amount_sats: 500 },
@@ -147,6 +149,13 @@ export async function createInvoice(request: Request, account: Account, env: Env
 	const plan = PLANS.find((p) => p.id === planId);
 	if (!plan) {
 		return error(400, "invalid_plan", "Choose one of: 1d, 7d, 30d.");
+	}
+
+	const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM pending_invoices WHERE account_id = ? AND expires_at > ?")
+		.bind(account.id, now())
+		.first<{ n: number }>();
+	if ((open?.n ?? 0) >= MAX_OPEN_INVOICES) {
+		return error(429, "too_many_invoices", `You have ${MAX_OPEN_INVOICES} open invoices. Pay one or wait 15 minutes.`);
 	}
 
 	let created: { paymentHash: string; bolt11: string };

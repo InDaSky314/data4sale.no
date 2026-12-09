@@ -41,13 +41,19 @@ Which number to bump:
 - **Patch** (`0.5.0` → `0.5.1`): small changes and fixes, such as wording, styling or a bug fix. It always keeps the current name.
 - Not every commit needs a release. Bump when a set of changes is deployed, and list them under the new version.
 
-To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page, add an entry below, then tag it (`git tag -a v0.5.2 -m 'v0.5.2 "Condition"'`):
+To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page, add an entry below, then tag it (`git tag -a v0.5.3 -m 'v0.5.3 "Condition"'`):
 
 ```bash
-sed -i 's/v0.5.2 Condition/v0.5.3 Condition/' web/public/*.html
+sed -i 's/v0.5.3 Condition/v0.5.4 Condition/' web/public/*.html
 ```
 
 ---
+
+## v0.5.3 — "Condition" (2026-12-09)
+- Security audit. The firewall now stops VPN clients reaching private and reserved addresses (the server's own network, link-local and cloud metadata, carrier NAT, multicast).
+- At most 5 open Lightning invoices and 5 open Monero payments per account, so unpaid ones can't fill the database (`429 too_many_invoices` / `too_many_payments`).
+- API test suite for the Worker (`npm test` in `web/`), using Node's built-in test runner: accounts, vouchers, devices, preshared keys, tokens, votes, deletion and the body limit.
+- Cleanup: unused pixel flags removed, daemon code formatted, `nd4sd` sends its real version, docs brought up to date.
 
 ## v0.5.2 — "Condition" (2026-12-09)
 - Every link to another site (GitHub, NASA, flag-icons, authorities, ipleak.net) opens in a new tab, so you never lose your place on our pages. Links within the site still open in the same tab.

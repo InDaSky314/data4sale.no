@@ -5,7 +5,7 @@ Server configuration for `no-osl-01`. Everything under `etc/` mirrors its path o
 | File | What it does |
 |---|---|
 | `etc/ssh/sshd_config.d/00-hardening.conf` | Key-only SSH, no root login, only `indasky314` allowed |
-| `etc/nftables.conf` | Firewall: drop by default; allow SSH (rate-limited), WireGuard and ping; NAT and abuse limits for VPN clients |
+| `etc/nftables.conf` | Firewall: drop by default; allow SSH (rate-limited), WireGuard and ping; NAT and abuse limits for VPN clients, who can't reach private or reserved addresses |
 | `etc/sysctl.d/99-data4sale.conf` | Forwarding for WireGuard, network and kernel hardening, BBR |
 | `etc/modules-load.d/data4sale.conf` | Loads conntrack and BBR at boot so the kernel settings apply |
 | `etc/systemd/journald.conf.d/10-data4sale.conf` | Logs kept in RAM only, max 32 MB and 1 day |

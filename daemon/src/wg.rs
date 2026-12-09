@@ -14,7 +14,8 @@ pub fn parse_dump(stdout: &str) -> Vec<LivePeer> {
             }
             Some(LivePeer {
                 public_key: cols[0].to_string(),
-                preshared_key: (cols[1] != "(none)" && !cols[1].is_empty()).then(|| cols[1].to_string()),
+                preshared_key: (cols[1] != "(none)" && !cols[1].is_empty())
+                    .then(|| cols[1].to_string()),
                 has_endpoint: cols[2] != "(none)" && !cols[2].is_empty(),
                 allowed_ips: cols[3].to_string(),
                 last_handshake: cols[4].parse().unwrap_or(0),
@@ -40,14 +41,20 @@ fn wg_set(iface: &str, args: &[&str], stdin: Option<&str>) -> Result<(), String>
     let mut child = Command::new("wg")
         .args(["set", iface])
         .args(args)
-        .stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdin(if stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .spawn()
         .map_err(|e| format!("failed to run wg set: {e}"))?;
     if let (Some(text), Some(mut pipe)) = (stdin, child.stdin.take()) {
         pipe.write_all(text.as_bytes())
             .map_err(|e| format!("failed to pass preshared key to wg set: {e}"))?;
     }
-    let status = child.wait().map_err(|e| format!("failed to wait for wg set: {e}"))?;
+    let status = child
+        .wait()
+        .map_err(|e| format!("failed to wait for wg set: {e}"))?;
     if !status.success() {
         return Err(format!("wg set exited with {status}"));
     }
@@ -56,7 +63,12 @@ fn wg_set(iface: &str, args: &[&str], stdin: Option<&str>) -> Result<(), String>
 
 fn add_peer(iface: &str, p: &DesiredPeer) -> Result<(), String> {
     let allowed_ips = p.allowed_ips();
-    let mut args = vec!["peer", p.public_key.as_str(), "allowed-ips", allowed_ips.as_str()];
+    let mut args = vec![
+        "peer",
+        p.public_key.as_str(),
+        "allowed-ips",
+        allowed_ips.as_str(),
+    ];
     if p.preshared_key.is_some() {
         args.extend(["preshared-key", "/dev/stdin"]);
     }

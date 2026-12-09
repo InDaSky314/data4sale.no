@@ -15,6 +15,8 @@ const PAYMENT_TTL_SECS = 3600;
 const LATE_PAYMENT_GRACE_SECS = 7 * 86400;
 const MIN_CONFIRMATIONS = 1;
 const SWEEP_BATCH = 40;
+// Open payments per account, so nobody can fill the database with unpaid ones.
+const MAX_OPEN_PAYMENTS = 5;
 
 // Prices in XMR. Set before launch.
 export const XMR_PLANS = [
@@ -78,6 +80,13 @@ export async function createXmrPayment(request: Request, account: Account, env: 
 	}
 	const plan = XMR_PLANS.find((p) => p.id === (body as { plan?: unknown })?.plan);
 	if (!plan) return error(400, "invalid_plan", "Choose one of: 30d, 365d.");
+
+	const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM pending_monero WHERE account_id = ? AND expires_at > ?")
+		.bind(account.id, now())
+		.first<{ n: number }>();
+	if ((open?.n ?? 0) >= MAX_OPEN_PAYMENTS) {
+		return error(429, "too_many_payments", `You have ${MAX_OPEN_PAYMENTS} open payments. Pay one or wait for one to expire.`);
+	}
 
 	let created: { address: string; address_index: number };
 	try {

@@ -49,7 +49,7 @@
   "triggers": { "crons": ["17 3 * * *", "*/5 * * * *"] }
 
   // Secrets, not in this file:
-  //   ACCOUNT_HMAC_KEY   key for hashing account numbers and voucher codes
+  //   ACCOUNT_HMAC_KEY   key for hashing account numbers and voucher codes, and for encrypting preshared keys
   //   RELAY_TOKENS       comma-separated tokens, one per VPN server
   //   ADMIN_TOKEN        bearer token for /admin/v1/vouchers and /admin/v1/mail
   //   COINOS_TOKEN       Coinos API bearer token (used when set; zero channel startup cost)

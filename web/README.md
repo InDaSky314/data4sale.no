@@ -7,7 +7,7 @@ The account side and website: a Cloudflare Worker (TypeScript) with a D1 databas
 No Cloudflare account or domain needed. First, create the local secrets (once):
 
 ```bash
-printf 'ACCOUNT_HMAC_KEY="%s"\nRELAY_TOKENS="%s"\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .dev.vars
+printf 'ACCOUNT_HMAC_KEY="%s"\nRELAY_TOKENS="%s"\nADMIN_TOKEN="%s"\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .dev.vars
 ```
 
 Then:
@@ -46,5 +46,6 @@ All endpoints are listed in `docs/ARCHITECTURE.md`.
 | `npm run db:migrate` | Applies `migrations/` to the local database |
 | `npm run types` | Generates `worker-configuration.d.ts` (Cloudflare's runtime types) |
 | `npm run typecheck` | Regenerates the types, then checks the TypeScript |
+| `npm test` | API tests against the local Worker (start `npm run dev` first; wait a minute between runs because of the rate limits) |
 
 Local state (the database) lives in `.wrangler/` and isn't committed, and neither are the generated types. Secrets for local development go in `.dev.vars`, also not committed.
