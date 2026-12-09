@@ -83,11 +83,11 @@ export async function copy(button, text, source) {
 }
 
 // One row of the segmented progress list used on the home and locations pages.
-export function locationRow(c, extra) {
+export function locationRow(c, extra, makeFlag = flag) {
 	const li = document.createElement("li");
 	const place = el("div", "", "place");
 	const name = el("strong", `${c.city}, ${c.country}`);
-	name.prepend(flag(c.country_code));
+	name.prepend(makeFlag(c.country_code));
 	place.append(name);
 
 	const meter = el("progress", "", "meter");

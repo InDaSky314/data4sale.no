@@ -7,9 +7,11 @@
     "dev": "wrangler dev",
     "db:migrate": "wrangler d1 migrations apply data4sale --local",
     "types": "wrangler types",
-    "typecheck": "wrangler types >/dev/null && tsc --noEmit"
+    "typecheck": "wrangler types >/dev/null && tsc --noEmit",
+    "flags": "node scripts/flags.js"
   },
   "devDependencies": {
+    "flag-icons": "^7.7.0",
     "typescript": "^7.0.2",
     "wrangler": "^4.171.0"
   }

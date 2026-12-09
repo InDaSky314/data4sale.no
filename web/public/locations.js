@@ -1,5 +1,13 @@
 import { $, api, el, locationRow, session, setMsg } from "./common.js";
-import { flag } from "./flags.js";
+
+// Real flags from flag-icons (MIT, see /flags/LICENSE). `npm run flags` copies them in.
+function flag(code) {
+	const img = document.createElement("img");
+	img.src = `/flags/${code.toLowerCase()}.svg`;
+	img.className = "flag flag-real";
+	img.alt = "";
+	return img;
+}
 
 let myVote = null;
 let relays = [];
@@ -181,7 +189,7 @@ async function load() {
 				action.setAttribute("aria-label", `${mine ? "Remove vote for" : "Vote for"} ${c.city}`);
 				action.addEventListener("click", () => vote(c.id));
 			}
-			return locationRow(c, action);
+			return locationRow(c, action, flag);
 		}),
 	);
 }
