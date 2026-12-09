@@ -37,10 +37,19 @@
 To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page:
 
 ```bash
-sed -i 's/v0.4.0 Ferment/v0.5.0 Condition/' web/public/*.html
+sed -i 's/v0.5.0 Condition/v1.0.0 Altbier/' web/public/*.html
 ```
 
 ---
+
+## v0.5.0 — "Condition" (2026-12-09)
+- Post-quantum protection, phase 1: every new device gets a random WireGuard preshared key, stored encrypted (AES-GCM) and returned once by `POST /v1/devices`. Browser configs include it, and `nd4sd` sets it through stdin. Devices added before this keep working without one until they're added again.
+- Live WebGL globe on `/locations` from NASA imagery (Blue Marble, Black Marble 2016, SVS clouds): real-time day and night from an exact sun position, drifting clouds, and fog that clears around live and unlocked cities. Starts on Oslo and flies to the city you pick.
+- Real flags from `flag-icons` on the locations page; pixel flags stay on the home page, with a redrawn Moldova.
+- New `/credits` page, linked in every footer and under the globe.
+- Legal pages rewritten for the beta: named operator, Estonian data protection authority, only live payment methods, clear refund rules, sanctions line, US-citizen disclosure. Footer is just `nodata4sale.com`.
+- Removed the unused waitlist (site, API, OpenAPI spec and database table).
+- Smaller things: theme menu inside the taskbar tray, smooth scrolling, steady vote bars, no favicon until the new logo, store links open in a new tab, F-Droid removed.
 
 ## v0.4.0 — "Ferment" (2026-12-07)
 - Multi-page Open Beta website (`/`, `/setup`, `/pricing`, `/locations`, `/account`, `/privacy`, `/terms`, `/cookies`, `/legal`).

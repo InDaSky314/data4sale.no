@@ -18,6 +18,9 @@ pub struct DesiredPeer {
     pub public_key: String,
     pub ipv4: String,
     pub ipv6: String,
+    /// WireGuard preshared key, against future quantum computers. None for older devices.
+    #[serde(default)]
+    pub preshared_key: Option<String>,
     pub expires_at: u64,
 }
 
@@ -31,6 +34,7 @@ impl DesiredPeer {
     /// inside our own ranges, so a bad list can never route other users' traffic.
     pub fn is_valid(&self) -> bool {
         valid_key(&self.public_key)
+            && self.preshared_key.as_deref().is_none_or(valid_key)
             && self
                 .ipv4
                 .parse::<Ipv4Addr>()
@@ -55,6 +59,7 @@ fn valid_key(key: &str) -> bool {
 pub struct LivePeer {
     pub public_key: String,
     pub allowed_ips: String,
+    pub preshared_key: Option<String>,
     /// Unix time of the last handshake, 0 if none since the peer was added.
     pub last_handshake: u64,
     /// Whether WireGuard holds a client IP for this peer.
@@ -68,7 +73,7 @@ pub struct SyncPlan {
     pub remove: Vec<String>,
     /// Peers not in wg0 yet.
     pub add: Vec<DesiredPeer>,
-    /// Peers to remove and re-add: idle ones, and ones whose addresses changed.
+    /// Peers to remove and re-add: idle ones, and ones whose addresses or preshared key changed.
     pub reset: Vec<DesiredPeer>,
 }
 
@@ -93,7 +98,7 @@ pub fn compute_plan(desired: &[DesiredPeer], live: &[LivePeer], now: u64) -> Syn
         } else {
             lp.has_endpoint
         };
-        if idle || !same_allowed_ips(&lp.allowed_ips, &dp.allowed_ips()) {
+        if idle || !same_allowed_ips(&lp.allowed_ips, &dp.allowed_ips()) || lp.preshared_key != dp.preshared_key {
             plan.reset.push((*dp).clone());
         }
     }
@@ -126,6 +131,7 @@ mod tests {
             public_key: key.to_string(),
             ipv4: "10.64.0.2".to_string(),
             ipv6: "fd64:da7a::2".to_string(),
+            preshared_key: None,
             expires_at,
         }
     }
@@ -134,6 +140,7 @@ mod tests {
         LivePeer {
             public_key: key.to_string(),
             allowed_ips: "10.64.0.2/32,fd64:da7a::2/128".to_string(),
+            preshared_key: None,
             last_handshake,
             has_endpoint,
         }
@@ -177,6 +184,18 @@ mod tests {
     }
 
     #[test]
+    fn new_preshared_key_is_reset() {
+        let mut with_psk = peer(KEY_A, 2000);
+        with_psk.preshared_key = Some(KEY_B.to_string());
+        let plan = compute_plan(&[with_psk.clone()], &[live(KEY_A, 1000 - 30, true)], 1000);
+        assert_eq!(plan.reset, vec![with_psk.clone()]);
+
+        let mut live_psk = live(KEY_A, 1000 - 30, true);
+        live_psk.preshared_key = Some(KEY_B.to_string());
+        assert_eq!(compute_plan(&[with_psk], &[live_psk], 1000), SyncPlan::default());
+    }
+
+    #[test]
     fn invalid_peers_are_never_added() {
         let mut wide = peer(KEY_A, 2000);
         wide.ipv4 = "0.0.0.0/0,10.64.0.2".to_string();
@@ -186,8 +205,10 @@ mod tests {
         outside.ipv6 = "2001:db8::2".to_string();
         let mut bad_key = peer(KEY_A, 2000);
         bad_key.public_key = "--help".to_string();
+        let mut bad_psk = peer(KEY_A, 2000);
+        bad_psk.preshared_key = Some("--help".to_string());
 
-        for p in [wide, server, outside, bad_key] {
+        for p in [wide, server, outside, bad_key, bad_psk] {
             assert!(!p.is_valid(), "{p:?}");
             assert_eq!(compute_plan(&[p], &[], 1000), SyncPlan::default());
         }

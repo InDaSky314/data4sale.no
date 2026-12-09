@@ -10,7 +10,8 @@ export async function generateKeypair() {
 	return { privateKey: fromBase64Url(jwk.d), publicKey: fromBase64Url(jwk.x) };
 }
 
-export function buildWgConf({ privateKey, ipv4, ipv6, relay }) {
+// presharedKey protects recorded traffic against future quantum computers.
+export function buildWgConf({ privateKey, ipv4, ipv6, presharedKey, relay }) {
 	return [
 		"[Interface]",
 		`PrivateKey = ${privateKey}`,
@@ -19,6 +20,7 @@ export function buildWgConf({ privateKey, ipv4, ipv6, relay }) {
 		"",
 		"[Peer]",
 		`PublicKey = ${relay.public_key}`,
+		...(presharedKey ? [`PresharedKey = ${presharedKey}`] : []),
 		`Endpoint = ${relay.endpoint}`,
 		"AllowedIPs = 0.0.0.0/0, ::/0",
 		"",

@@ -12,7 +12,7 @@ The website uses the same JSON API that scripts and agents use. Full spec: /open
    - Monero: `GET /v1/monero/plans`, then `POST /v1/monero/payments` with `{"plan": "30d" | "365d"}`, send `amount_xmr` to `address`, and poll `GET /v1/monero/payments/{id}` until `status` is `"paid"` (one confirmation).
    - Voucher: `POST /v1/vouchers/redeem` with `Authorization: Bearer <account_number>` and `{"code": "XXXX-XXXX-XXXX-XXXX"}`.
 3. Generate a WireGuard keypair yourself (`wg genkey | tee priv | wg pubkey`). Never send the private key.
-4. `POST /v1/devices` with `Authorization: Bearer <account_number>` and `{"public_key": "..."}` returns the device's `ipv4` and `ipv6`.
+4. `POST /v1/devices` with `Authorization: Bearer <account_number>` and `{"public_key": "..."}` returns the device's `ipv4`, `ipv6` and `preshared_key`. Save the preshared key: only this call returns it.
 5. `GET /v1/relays` returns each server's `endpoint`, `public_key` and `dns`.
 6. Write the config:
 
@@ -24,6 +24,7 @@ DNS = <dns, comma-separated>
 
 [Peer]
 PublicKey = <relay public_key>
+PresharedKey = <preshared_key>
 Endpoint = <relay endpoint>
 AllowedIPs = 0.0.0.0/0, ::/0
 ```

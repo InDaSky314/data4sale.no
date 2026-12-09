@@ -274,7 +274,7 @@ async function addDevice() {
 	try {
 		const kp = await generateKeypair();
 		const dev = await api("/v1/devices", { method: "POST", body: JSON.stringify({ public_key: kp.publicKey }) });
-		lastConf = buildWgConf({ privateKey: kp.privateKey, ipv4: dev.ipv4, ipv6: dev.ipv6, relay });
+		lastConf = buildWgConf({ privateKey: kp.privateKey, ipv4: dev.ipv4, ipv6: dev.ipv6, presharedKey: dev.preshared_key, relay });
 		$("wg-conf-text").value = lastConf;
 		renderQrToCanvas($("wg-qr-canvas"), lastConf, 4);
 		$("config-output-box").classList.remove("hidden");
@@ -293,7 +293,8 @@ async function addOwnKey() {
 			body: JSON.stringify({ public_key: $("manual-pubkey").value.trim() }),
 		});
 		$("manual-pubkey").value = "";
-		setMsg(msg, `Key registered. Tunnel addresses: ${dev.ipv4} and ${dev.ipv6}.`, "ok");
+		const psk = dev.preshared_key ? ` Add this line under [Peer] in your config: PresharedKey = ${dev.preshared_key}` : "";
+		setMsg(msg, `Key registered. Tunnel addresses: ${dev.ipv4} and ${dev.ipv6}.${psk}`, "ok");
 		await refresh();
 	} catch (err) {
 		setMsg(msg, err.message, "error");

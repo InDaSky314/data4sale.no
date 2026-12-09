@@ -4,7 +4,7 @@ Status: proof of concept, live at nodata4sale.com but not open to users yet. Ope
 
 ## Principles
 
-1. **The VPN server stores nothing about users that it doesn't need right now.** It holds the list of active public keys and the live WireGuard state, nothing else.
+1. **The VPN server stores nothing about users that it doesn't need right now.** It holds the list of active public keys and their preshared keys, and the live WireGuard state, nothing else.
 2. **The VPN server has no public API.** Its only open ports are WireGuard and SSH. It fetches what it needs; nothing pushes to it.
 3. **Private keys never touch our servers.** Users' keys are generated on their own device.
 4. **The repo is the server.** Every file we put on the server is in `infra/`. Nothing is configured by hand.
@@ -37,7 +37,7 @@ Status: proof of concept, live at nodata4sale.com but not open to users yet. Ope
 Peers are never written to a config file. nd4sd adds and removes them at runtime, so a reboot leaves no trace of who was connected.
 
 ### nd4sd, the daemon
-- **Sync:** every 60 seconds, fetches the active key list from the account API (each entry: public key, tunnel IPv4, tunnel IPv6, expiry). It adds missing peers and removes ones that are gone or expired.
+- **Sync:** every 60 seconds, fetches the active key list from the account API (each entry: public key, tunnel IPv4, tunnel IPv6, preshared key, expiry). It adds missing peers and removes ones that are gone or expired.
 - **Idle wipe:** every 60 seconds, any peer with no handshake for 3 minutes is removed and re-added. This erases WireGuard's stored last IP and handshake time, so the live peer table shows only people connected right now.
 - **No user logging:** it never logs keys, IPs or per-user traffic. At most it reports aggregate counts (peers connected, total bytes).
 - **Locked down:** runs as its own user with only `CAP_NET_ADMIN`, under a strict systemd sandbox. It opens no listening port.
@@ -49,6 +49,7 @@ Peers are never written to a config file. nd4sd adds and removes them at runtime
 - **Account number:** 16 random digits, with no email or password. It's stored hashed in the account database.
 - **Each account has:** up to 5 public keys (devices), plus a paid-until date.
 - **Each key gets:** a fixed tunnel address (one IPv4 address from `10.64.0.0/16` and one IPv6 address from `fd64:da7a::/64`), assigned by the account API when it's registered.
+- **Each key also gets:** a random WireGuard preshared key, made by the account API, stored encrypted and returned only when the key is registered (see "Post-quantum protection" below).
 - **Making a config:** the website generates the keypair in the browser, sends only the public key, and builds the `.conf` file and QR code on the user's device.
 - **Agents:** use the same account API as the website (see `llms.txt` and `openapi.json`).
 
@@ -58,7 +59,7 @@ Peers are never written to a config file. nd4sd adds and removes them at runtime
 
 VPN servers **pull**; the account side never connects to them.
 
-- **One read-only endpoint** on the account side: `GET /relay/v1/peers`. It returns the active peers as JSON (public key, tunnel IPv4, tunnel IPv6, `expires_at`).
+- **One read-only endpoint** on the account side: `GET /relay/v1/peers`. It returns the active peers as JSON (public key, tunnel IPv4, tunnel IPv6, `preshared_key`, `expires_at`).
 - Each VPN server has its own **relay token** (the `RELAY_TOKENS` secret, comma-separated), sent as `Authorization: Bearer`. A token can be revoked without touching the others.
 - **HTTPS only.** nd4sd checks the certificate normally.
 - **Nothing is reported back** about users. A VPN server can optionally report aggregate health (up, peer count) through the same channel later.
@@ -75,7 +76,7 @@ The public API (website and key registration) is a separate set of endpoints on 
 | Connection tracking for NAT (tunnel address to destination) | VPN server RAM | Until the connection closes, at most 2 hours idle |
 | DNS cache | VPN server RAM (unbound) | Normal record expiry times; no query log |
 | Admin logs (SSH, sudo, services) | VPN server RAM (journald) | Max 1 day or 32 MB; no user data |
-| Account number HMAC, public keys, tunnel addresses, paid-until | Account database | Deleted 90 days after paid-until passes (daily job) |
+| Account number HMAC, public keys, tunnel addresses, encrypted preshared keys, paid-until | Account database | Deleted 90 days after paid-until passes (daily job) |
 | Client IP for rate limits | Cloudflare rate-limit counters (memory) | About a minute |
 | Open payments (Lightning invoice or Monero subaddress, linked to an account) | Account database | Deleted when credited; unpaid ones 7 days after expiry |
 | Location vote | Account database | Until removed or the account is deleted |
@@ -107,12 +108,26 @@ The complete list once the build is finished. Anything not here shouldn't exist:
 6. **Launch prep:** website with setup guide, location voting, privacy policy, terms, cookies page, legal notice and credits (built; the unused waitlist was removed). Still to do: a postal address for the legal notice, Monero prices, and the legal checks below.
 
 Open legal checks (for a lawyer or tax adviser, not website text):
-- Whether Norway's IP address retention rule (ekomloven, 2025) applies to a VPN run from Estonia on a rented Norwegian server.
+- Whether Norway's IP address retention rule applies to a VPN. What we know so far (December 2026):
+  - The rule is ekomloven § 2-8 a, in force since 1 January 2023. Providers of internet access must keep what's needed to match a public IP address and time to a subscriber for 12 months; keeping destinations is forbidden.
+  - It is aimed at internet access providers (home broadband, mobile). We found no statement from Nkom about VPN services.
+  - Other VPNs run servers in Norway on the reading that a VPN isn't internet access: Mullvad (Swedish) has Oslo servers and keeps no IP addresses.
+  - An EU proposal could require VPNs to log IP addresses and connection times for up to 12 months, which would reach Norway through the EEA. Still a proposal.
+  - Next step: ask a Norwegian lawyer, or Nkom directly, whether § 2-8 a covers a VPN service.
 - Estonian tax registration for the income (entrepreneur account or FIE) and bookkeeping. VAT only applies above €40,000 a year.
 - US tax reporting of worldwide income, including crypto, since the operator is a US citizen.
 - US sanctions (OFAC) rules for selling a VPN as a US citizen; the terms ask people in sanctioned countries not to use it.
 
 Later: Alpine running entirely in RAM, bare metal with memory encryption, extra ports (for example 443/UDP), multihop, Svalbard, and a client that rotates keys.
+
+## Post-quantum protection
+
+WireGuard's key exchange (Curve25519) could be broken by a future quantum computer, so traffic recorded today could be decrypted later. WireGuard's optional preshared key is mixed into every handshake and closes that gap, as long as it stays secret.
+
+- **Phase 1 (built): a preshared key per device.** The account API makes 32 random bytes when a key is registered and stores them encrypted with AES-GCM (key derived from `ACCOUNT_HMAC_KEY`, the device's public key bound in). `POST /v1/devices` returns it once; the browser puts it in the config. The relay list hands it to nd4sd, which sets it through stdin so it never touches disk or the process list. It reaches the browser over Cloudflare's hybrid post-quantum TLS (X25519 + ML-KEM-768), and nd4sd's rustls (aws-lc-rs) offers the same. Works with the standard WireGuard apps. Devices added before it have no preshared key until they're added again.
+  - Limit: the key is fixed for the device's lifetime and we hold it. Someone with the database, the Worker secret, recorded traffic and a future quantum computer could still decrypt.
+- **Phase 2 (planned): Rosenpass** for Linux and macOS users, rotating the preshared key every 2 minutes with a post-quantum key exchange.
+- **Phase 3 (later): our own app** that negotiates a fresh preshared key inside the tunnel on every connection, as Mullvad does. Same project as the key-rotating client.
 
 ## Logging policy
 
@@ -164,14 +179,14 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 - **One API for everyone.** The same HTTP API, described in `public/openapi.json`, serves the website, scripts and agents.
 - **Agents follow the same key rule.** They generate their own keypair and send only the public key; nothing creates private keys on the server.
 - **Machine-friendly:** structured error codes (`{ "error": { "code", "message" } }`), clear rate limits, `llms.txt`, and no bot challenges on the API.
-- **Database:** `accounts` (HMAC of the account number, paid-until) and `keys` (public key, account, tunnel address index). No emails or other timestamps. A new account's paid-until is its creation time, so the daily cleanup also removes accounts that were never paid.
+- **Database:** `accounts` (HMAC of the account number, paid-until) and `keys` (public key, account, tunnel address index, encrypted preshared key). No emails or other timestamps. A new account's paid-until is its creation time, so the daily cleanup also removes accounts that were never paid.
 - **Endpoints so far** (the account number goes in `Authorization: Bearer`, never in a URL):
 
   | Endpoint | What it does |
   |---|---|
   | `POST /v1/accounts` | Create an account; returns the number once |
   | `GET /v1/account` | Paid-until, active, devices |
-  | `POST /v1/devices` | Register a public key (`{ "public_key": "…" }`); returns its tunnel addresses. Needs paid time (otherwise `402 payment_required`). Registering the same key again returns the same device |
+  | `POST /v1/devices` | Register a public key (`{ "public_key": "…" }`); returns its tunnel addresses and preshared key. Needs paid time (otherwise `402 payment_required`). Registering the same key again returns the same device |
   | `DELETE /v1/devices/{public_key}` | Remove a device; the key is URL-encoded or URL-safe base64 |
   | `DELETE /v1/account` | Delete the account, its devices, vote and open payments |
   | `GET /v1/relays` | Public list of VPN servers: endpoint, public key, DNS, map position |
@@ -186,7 +201,7 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 
 - **Devices need paid time**, so unpaid accounts can't use up tunnel addresses.
 - **Tunnel addresses** are handed out lowest-free-first in a single database statement, so two requests can't get the same address, and freed addresses are reused.
-- **The relay list holds no account information:** just public keys, addresses and expiry. A VPN server can't tell which keys belong to the same account.
+- **The relay list holds no account information:** just public keys, preshared keys, addresses and expiry. A VPN server can't tell which keys belong to the same account.
 - **Rate limits per IP:** 5 new accounts and 30 logins per minute, using Cloudflare's rate-limit counters, so IPs are never stored by us.
 - **Cloudflare request logging is off** for the Worker.
 - **Cash by mail:** accepted currencies have a fixed monthly price and are credited in proportion. A currency never received before buys 30 days whatever the amount and goes on the public wall; a repeat of a non-accepted currency buys nothing. Prices and the postal address live in `src/mail.ts`.

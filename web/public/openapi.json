@@ -70,6 +70,13 @@
             "examples": [
               "fd64:da7a::2"
             ]
+          },
+          "preshared_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "WireGuard preshared key for the config's [Peer] section, against future quantum computers. Only returned by POST /v1/devices; null for devices added before December 2026."
           }
         }
       },

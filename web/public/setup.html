@@ -22,7 +22,7 @@
       </nav>
       <span class="tray">
         <strong>Beta</strong>
-        <a href="https://github.com/InDaSky314/nodata4sale/blob/main/CHANGELOG.md" title="What's new in this version">v0.4.0 Ferment</a>
+        <a href="https://github.com/InDaSky314/nodata4sale/blob/main/CHANGELOG.md" title="What's new in this version">v0.5.0 Condition</a>
         <label class="theme-picker" hidden>
           <span class="sr-only">Theme</span>
           <select id="theme-choice">
@@ -202,6 +202,7 @@
 curl -s -X POST https://nodata4sale.com/v1/accounts
 
 # Register a public key you made with: wg genkey | tee private.key | wg pubkey
+# The answer has your tunnel addresses and preshared key
 curl -s -X POST https://nodata4sale.com/v1/devices \
   -H "Authorization: Bearer &lt;account number&gt;" \
   -H "Content-Type: application/json" \
@@ -217,8 +218,10 @@ DNS = 10.64.0.1, fd64:da7a::1
 
 [Peer]
 PublicKey = &lt;server public key&gt;
+PresharedKey = &lt;preshared_key from the answer&gt;
 Endpoint = &lt;server endpoint&gt;
 AllowedIPs = 0.0.0.0/0, ::/0</pre>
+          <p>The preshared key protects your traffic against future quantum computers. Keep it as private as your private key. It's only shown when you register the key, so save it then.</p>
         </div>
       </section>
     </div>

@@ -22,7 +22,7 @@
       </nav>
       <span class="tray">
         <strong>Beta</strong>
-        <a href="https://github.com/InDaSky314/nodata4sale/blob/main/CHANGELOG.md" title="What's new in this version">v0.4.0 Ferment</a>
+        <a href="https://github.com/InDaSky314/nodata4sale/blob/main/CHANGELOG.md" title="What's new in this version">v0.5.0 Condition</a>
         <label class="theme-picker" hidden>
           <span class="sr-only">Theme</span>
           <select id="theme-choice">
@@ -64,7 +64,7 @@
               <thead><tr><th>What</th><th>Why</th><th>Where</th><th>How long</th></tr></thead>
               <tbody>
                 <tr><td>Hashed account number and paid-until date</td><td>To run your account</td><td>Account database (Cloudflare)</td><td>Until 90 days after your paid time runs out, or until you delete the account</td></tr>
-                <tr><td>Your devices' public keys and tunnel addresses</td><td>So the servers accept your devices</td><td>Account database; copied to VPN servers</td><td>Until you remove the device or the account is deleted</td></tr>
+                <tr><td>Your devices' public keys, tunnel addresses and preshared keys (encrypted)</td><td>So the servers accept your devices and protect them against future quantum computers</td><td>Account database; copied to VPN servers</td><td>Until you remove the device or the account is deleted</td></tr>
                 <tr><td>Your location vote</td><td>To count votes</td><td>Account database</td><td>Until you remove it or the account is deleted</td></tr>
                 <tr><td>Open payment: payment reference, account, amount</td><td>To know which account to credit</td><td>Account database</td><td>Deleted the moment the payment is credited; unpaid ones 7 days after they expire</td></tr>
                 <tr><td>Hashed voucher codes</td><td>To check a voucher is valid</td><td>Account database</td><td>Deleted when redeemed</td></tr>
