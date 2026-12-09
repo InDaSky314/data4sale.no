@@ -38,10 +38,10 @@
   <main>
     <div class="wrap">
       <h1 class="page-title">Privacy policy</h1>
-      <p class="page-lead">We built nodata4sale to know as little about you as possible. This page lists everything we do keep. Last updated 7 December 2026.</p>
+      <p class="page-lead">We built nodata4sale to know as little about you as possible. This page lists everything we do keep. Last updated 9 December 2026.</p>
 
       <div class="tip">
-        <p><strong>Draft.</strong> This policy will be reviewed before launch. Parts marked "to be confirmed" may change.</p>
+        <p><strong>Beta.</strong> nodata4sale is a proof of concept run by one person. This page describes what the service does today.</p>
       </div>
 
       <section class="window">
@@ -68,12 +68,10 @@
                 <tr><td>Your location vote</td><td>To count votes</td><td>Account database</td><td>Until you remove it or the account is deleted</td></tr>
                 <tr><td>Open payment: payment reference, account, amount</td><td>To know which account to credit</td><td>Account database</td><td>Deleted the moment the payment is credited; unpaid ones 7 days after they expire</td></tr>
                 <tr><td>Hashed voucher codes</td><td>To check a voucher is valid</td><td>Account database</td><td>Deleted when redeemed</td></tr>
-                <tr><td>Waitlist email address and the date you joined</td><td>To email you once when we open</td><td>Account database</td><td>Until the launch email is sent, then the whole list is deleted. Or until you remove it</td></tr>
                 <tr><td>Your IP address</td><td>Rate limiting, to stop abuse</td><td>Cloudflare's memory</td><td>About a minute; never written to our database</td></tr>
                 <tr><td>Your current IP, key and last handshake while connected</td><td>WireGuard needs it to send traffic back to you</td><td>VPN server memory</td><td>Wiped 3 minutes after you go idle</td></tr>
                 <tr><td>Open connections passing through the server</td><td>Network address translation</td><td>VPN server memory</td><td>Until the connection closes</td></tr>
                 <tr><td>Server health logs (our own logins, service errors)</td><td>To keep servers running</td><td>VPN server memory</td><td>1 day; lost on reboot. Contains nothing about you</td></tr>
-                <tr><td>Cash envelope and note</td><td>To credit cash payments</td><td>With us</td><td>Destroyed once the time is added</td></tr>
               </tbody>
             </table>
           </div>
@@ -84,9 +82,16 @@
         <h2 class="titlebar">Payments</h2>
         <div class="window-body prose">
           <p><strong>Bitcoin Lightning.</strong> Payments go to our wallet at Coinos (coinos.io). Coinos sees each payment's amount and time, but never your account number. If Coinos is unavailable we use our own Lightning node instead, which sees the same.</p>
-          <p><strong>Monero.</strong> Payments go to our own wallet. Each payment gets a one-time address, and the link between that address and your account is deleted once the payment is credited. The wallet can only see incoming payments; it can't spend.</p>
-          <p><strong>Cash.</strong> Your postal service handles the envelope. Don't write your name or a return address on it.</p>
+          <p><strong>Vouchers.</strong> A voucher code is checked against its hashed copy and deleted when you redeem it. We don't know who bought it.</p>
           <p><strong>Bookkeeping.</strong> Where applicable under Estonian law, we keep only payment amounts and dates, never linked to an account.</p>
+          <p>Monero and cash by mail are planned. Before we turn either on, we'll add what it keeps to this page.</p>
+        </div>
+      </section>
+
+      <section class="window">
+        <h2 class="titlebar">Who is responsible</h2>
+        <div class="window-body prose">
+          <p>The controller of your data is Finley Karras, an individual based in Estonia who runs nodata4sale. Contact details are in the <a href="/legal">legal notice</a>.</p>
         </div>
       </section>
 
@@ -95,7 +100,7 @@
         <div class="window-body prose">
           <ul>
             <li><strong>Cloudflare, Inc.</strong> hosts this website, the API and the account database. Cloudflare is a US company. Transfers outside the EEA are covered by the EU-US Data Privacy Framework and the EU standard contractual clauses. We have turned Cloudflare's request logging off for our service.</li>
-            <li><strong>EDIS Global</strong> rents us the VPN server in Oslo. Nothing about your account is stored there; see the table above for what's in its memory.</li>
+            <li><strong>EDIS GmbH</strong> (EDIS Global), an Austrian company, rents us the VPN server in its Oslo data centre. Austria and Norway are both in the EEA. Nothing about your account is stored there; see the table above for what's in its memory.</li>
             <li><strong>Coinos</strong> receives Lightning payments, as described above.</li>
           </ul>
           <p>We don't sell, rent or share data with anyone else. If a court with jurisdiction orders us to hand over data, we can only give what's in the table above.</p>
@@ -108,7 +113,6 @@
           <ul>
             <li>Account, devices, votes and payments: to provide the service you asked for (GDPR article 6(1)(b)).</li>
             <li>Rate limiting and server health logs: our legitimate interest in keeping the service secure and running (article 6(1)(f)).</li>
-            <li>Waitlist email: your consent (article 6(1)(a)). You can withdraw it at any time below.</li>
             <li>Bookkeeping records: our legal obligation (article 6(1)(c)).</li>
           </ul>
         </div>
@@ -120,20 +124,9 @@
           <p>You can ask to see, correct, export or delete the data we hold about you, or object to how we use it. Most of it you can handle yourself:</p>
           <ul>
             <li>The <a href="/account">account page</a> shows everything stored on your account. You can remove devices and your vote there, and delete the whole account.</li>
-            <li>Remove your email from the waitlist below.</li>
           </ul>
           <p>For anything else, contact us using the details in the <a href="/legal">legal notice</a>. Because we don't know who you are, we may ask you to prove the account is yours by sending its number.</p>
-          <p>You can complain to the Norwegian Data Protection Authority, <a href="https://www.datatilsynet.no">Datatilsynet</a>.</p>
-
-          <h3>Remove your email from the waitlist</h3>
-          <form id="waitlist-remove">
-            <label for="remove-email">Email address</label>
-            <div class="row">
-              <input class="input" id="remove-email" type="email" autocomplete="email" required />
-              <button class="btn" type="submit">Remove my email</button>
-            </div>
-            <p class="msg" id="remove-msg" role="status"></p>
-          </form>
+          <p>You can complain to the Estonian Data Protection Inspectorate, <a href="https://www.aki.ee/en">Andmekaitse Inspektsioon</a>, or to the data protection authority in the country where you live.</p>
         </div>
       </section>
 
@@ -148,7 +141,7 @@
 
   <footer class="statusbar">
     <div class="wrap">
-      <span class="grow">nodata4sale.com, Oslo</span>
+      <span class="grow">nodata4sale.com</span>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
       <a href="/cookies">Cookies</a>
@@ -158,6 +151,5 @@
       <a href="https://github.com/InDaSky314/nodata4sale">Source code</a>
     </div>
   </footer>
-  <script type="module" src="/privacy.js"></script>
 </body>
 </html>

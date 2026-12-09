@@ -8,7 +8,6 @@ import { checkXmrPayment, createXmrPayment, listXmrPlans, sweepXmrPayments } fro
 import { listPeers } from "./relay";
 import { listRelays } from "./servers";
 import { createVouchers, redeemVoucher } from "./vouchers";
-import { joinWaitlist, leaveWaitlist, waitlistCount } from "./waitlist";
 
 // Must match the second cron in wrangler.jsonc
 const INVOICE_SWEEP_CRON = "*/5 * * * *";
@@ -49,15 +48,6 @@ export default {
 
 			case "GET /v1/monero/plans":
 				return listXmrPlans(env);
-
-			case "GET /v1/waitlist":
-				return waitlistCount(env);
-
-			case "POST /v1/waitlist":
-				return joinWaitlist(request, env);
-
-			case "POST /v1/waitlist/remove":
-				return leaveWaitlist(request, env);
 
 			case "POST /v1/accounts":
 				return createAccount(request, env);

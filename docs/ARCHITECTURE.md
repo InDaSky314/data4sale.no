@@ -79,7 +79,6 @@ The public API (website and key registration) is a separate set of endpoints on 
 | Client IP for rate limits | Cloudflare rate-limit counters (memory) | About a minute |
 | Open payments (Lightning invoice or Monero subaddress, linked to an account) | Account database | Deleted when credited; unpaid ones 7 days after expiry |
 | Location vote | Account database | Until removed or the account is deleted |
-| Waitlist email and date joined | Account database | Until the launch email is sent, then the table is dropped |
 | Currencies received by mail (code, name, date) | Account database | Public, permanent, not linked to accounts |
 | Our own SSH logins | VPN server disk (`wtmp`, `lastlog`) | Kept on purpose: admin activity only |
 
@@ -105,7 +104,13 @@ The complete list once the build is finished. Anything not here shouldn't exist:
 3. **nd4sd** (done, running): syncs peers from the API every minute, with idle wipe, address checks and a sandboxed service.
 4. **Account API and website** (done, live): account numbers, key registration and browser-side config generation.
 5. **Payments:** Lightning (built). Monero (built, needs a view-only wallet behind Workers VPC). Cash by mail through `POST /admin/v1/mail`.
-6. **Launch prep:** website with setup guide, waitlist, location voting, and draft privacy policy, terms, cookies and legal notice (built). Still to do: operator details, the legal checks (Norwegian IP retention, VAT, bookkeeping), a postal address, Monero prices.
+6. **Launch prep:** website with setup guide, location voting, privacy policy, terms, cookies page, legal notice and credits (built; the unused waitlist was removed). Still to do: a postal address for the legal notice, Monero prices, and the legal checks below.
+
+Open legal checks (for a lawyer or tax adviser, not website text):
+- Whether Norway's IP address retention rule (ekomloven, 2025) applies to a VPN run from Estonia on a rented Norwegian server.
+- Estonian tax registration for the income (entrepreneur account or FIE) and bookkeeping. VAT only applies above €40,000 a year.
+- US tax reporting of worldwide income, including crypto, since the operator is a US citizen.
+- US sanctions (OFAC) rules for selling a VPN as a US citizen; the terms ask people in sanctioned countries not to use it.
 
 Later: Alpine running entirely in RAM, bare metal with memory encryption, extra ports (for example 443/UDP), multihop, Svalbard, and a client that rotates keys.
 
@@ -176,7 +181,6 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
   | `GET /v1/monero/plans`, `POST /v1/monero/payments`, `GET /v1/monero/payments/{id}` | Monero top-ups: a new subaddress per payment |
   | `POST /v1/vouchers/redeem` | Redeem a voucher |
   | `GET /v1/mail` | Postal address, accepted cash currencies and rates, and the wall of currencies seen |
-  | `GET /v1/waitlist`, `POST /v1/waitlist`, `POST /v1/waitlist/remove` | Waitlist size, join, leave. Join and leave give the same answer whether or not the address was listed |
   | `POST /admin/v1/vouchers`, `POST /admin/v1/mail` | Admin token: create vouchers; credit an envelope |
   | `GET /relay/v1/peers` | For VPN servers only (relay token): active peers with addresses and `expires_at` (Unix time) |
 
