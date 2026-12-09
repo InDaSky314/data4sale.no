@@ -377,10 +377,6 @@ main > .wrap {
   --icon: url("/icons/googleplay.svg");
 }
 
-.i-fdroid {
-  --icon: url("/icons/fdroid.svg");
-}
-
 .i-linux {
   --icon: url("/icons/linux.svg");
 }
@@ -531,16 +527,11 @@ label {
 .compat-strip {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   align-items: center;
   gap: 2px 8px;
   border-block: 1px solid rgb(216 245 239 / 0.4);
   padding: 8px 0;
-}
-
-.compat-label {
-  color: var(--muted);
-  font-size: 14px;
 }
 
 .compat-item {
@@ -902,10 +893,6 @@ td {
   grid-template-columns: minmax(0, 1fr);
   margin-top: auto;
   gap: 6px;
-}
-
-.platform-actions.split-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .platform-actions .btn {
@@ -1463,11 +1450,6 @@ h3[id] {
 
   .compat-strip {
     grid-template-columns: repeat(3, 1fr);
-  }
-
-  .compat-label {
-    grid-column: 1 / -1;
-    padding: 5px 0;
   }
 
   .compat-item {

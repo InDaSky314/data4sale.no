@@ -130,10 +130,6 @@ th {
   background: #416f72;
 }
 
-.compat-label {
-  color: #d9ece9;
-}
-
 /* Daytime imagery in the light theme, faded into the teal desktop. */
 .map {
   mix-blend-mode: normal;
