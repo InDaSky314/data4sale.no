@@ -256,4 +256,5 @@ map.addEventListener("pointermove", (event) => {
 	if (!frame) frame = requestAnimationFrame(moveMap);
 });
 map.addEventListener("pointerleave", resetMap);
+new IntersectionObserver(([entry]) => map.classList.toggle("paused", !entry.isIntersecting)).observe(map);
 motion.addEventListener("change", resetMap);

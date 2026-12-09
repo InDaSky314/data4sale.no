@@ -29,6 +29,13 @@
   box-sizing: border-box;
 }
 
+/* Glide to in-page links like "Linux steps" instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -1360,6 +1367,12 @@ h3[id] {
 
 .map-arc.active {
   stroke: #ffe49a;
+}
+
+/* No point animating the map while it is scrolled out of view. */
+.map.paused .map-arc,
+.map.paused .live-pulse {
+  animation-play-state: paused;
 }
 
 @keyframes mapDash {
