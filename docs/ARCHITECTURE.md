@@ -178,6 +178,8 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 - **TypeScript on a Cloudflare Worker, with a D1 database.** Rust stays on the VPN servers; TypeScript is native to Workers.
 - **One API for everyone.** The same HTTP API, described in `public/openapi.json`, serves the website, scripts and agents.
 - **Agents follow the same key rule.** They generate their own keypair and send only the public key; nothing creates private keys on the server.
+- **Pages load nothing from other sites.** Every file comes from our own domain, and the CSP enforces it.
+- **Links to other sites open in a new tab** (`target="_blank" rel="noopener"`), so nobody loses their place on our pages. Links within the site open in the same tab.
 - **Machine-friendly:** structured error codes (`{ "error": { "code", "message" } }`), clear rate limits, `llms.txt`, and no bot challenges on the API.
 - **Database:** `accounts` (HMAC of the account number, paid-until) and `keys` (public key, account, tunnel address index, encrypted preshared key). No emails or other timestamps. A new account's paid-until is its creation time, so the daily cleanup also removes accounts that were never paid.
 - **Endpoints so far** (the account number goes in `Authorization: Bearer`, never in a URL):

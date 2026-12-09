@@ -40,13 +40,17 @@ Which number to bump:
 - **Patch** (`0.5.0` → `0.5.1`): small changes and fixes, such as wording, styling or a bug fix. It keeps the current name.
 - Not every commit needs a release. Bump when a set of changes is deployed, and list them under the new version.
 
-To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page, add an entry below, then tag it (`git tag -a v0.5.1 -m 'v0.5.1 "Condition"'`):
+To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page, add an entry below, then tag it (`git tag -a v0.5.2 -m 'v0.5.2 "Condition"'`):
 
 ```bash
-sed -i 's/v0.5.1 Condition/v0.5.2 Condition/' web/public/*.html
+sed -i 's/v0.5.2 Condition/v0.5.3 Condition/' web/public/*.html
 ```
 
 ---
+
+## v0.5.2 — "Condition" (2026-12-09)
+- Every link to another site (GitHub, NASA, flag-icons, authorities, ipleak.net) opens in a new tab, so you never lose your place on our pages. Links within the site still open in the same tab.
+- The new-tab rule is written down in `docs/ARCHITECTURE.md`.
 
 ## v0.5.1 — "Condition" (2026-12-09)
 - Account page marks devices without a post-quantum preshared key and offers an Upgrade button that swaps the device for a new config. `GET /v1/account` now returns `has_preshared_key` for each device.
