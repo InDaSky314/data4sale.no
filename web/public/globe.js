@@ -114,12 +114,19 @@ export function toWorld(lat, lon) {
 	return [Math.cos(φ) * Math.sin(λ), Math.sin(φ), Math.cos(φ) * Math.cos(λ)];
 }
 
-// Where the sun is overhead right now. Close enough for a picture.
+// Where the sun is overhead right now, to about 0.01°.
+// Low-precision formula from the Astronomical Almanac; n is days since noon on 1 January 2000 (UTC).
 function sunNow(date = new Date()) {
-	const day = (date - Date.UTC(date.getUTCFullYear(), 0, 0)) / 864e5;
-	const lat = -23.44 * Math.cos(((2 * Math.PI) / 365) * (day + 10));
-	const hours = date.getUTCHours() + date.getUTCMinutes() / 60;
-	return toWorld(lat, (12 - hours) * 15);
+	const r = Math.PI / 180;
+	const n = date / 864e5 - 10957.5;
+	const meanLon = 280.46 + 0.9856474 * n;
+	const anomaly = (357.528 + 0.9856003 * n) * r;
+	const eclipticLon = (meanLon + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)) * r;
+	const tilt = (23.439 - 0.0000004 * n) * r;
+	const declination = Math.asin(Math.sin(tilt) * Math.sin(eclipticLon)) / r;
+	const rightAscension = Math.atan2(Math.cos(tilt) * Math.sin(eclipticLon), Math.cos(eclipticLon)) / r;
+	const siderealTime = 280.46061837 + 360.98564736629 * n; // Greenwich, in degrees
+	return toWorld(declination, rightAscension - siderealTime);
 }
 
 // The turn that brings (lat, lon) to the middle of the view, as rows of a 3 × 3 matrix.
