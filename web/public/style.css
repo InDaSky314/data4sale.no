@@ -136,6 +136,7 @@ code {
 
 .theme-picker:not([hidden]) {
   display: inline-flex;
+  margin: 0;
   font: 14px var(--sans);
 }
 
@@ -173,7 +174,7 @@ code {
   gap: 8px;
   height: 28px;
   margin-left: auto;
-  padding: 0 10px;
+  padding: 0 1px 0 10px;
   font-size: 14px;
   box-shadow:
     inset 1px 1px 0 var(--shade),
@@ -188,6 +189,15 @@ code {
 
 .tray a:hover {
   text-decoration: underline;
+}
+
+/* The theme menu sits flat inside the tray, after an etched divider. */
+.tray .theme-picker select {
+  height: 26px;
+  background-color: transparent;
+  box-shadow:
+    inset 1px 0 0 var(--shade),
+    inset 2px 0 0 var(--light);
 }
 
 /* Page */
@@ -1213,11 +1223,16 @@ h3[id] {
   }
 
   .tray {
+    padding: 0 1px;
+  }
+
+  .tray > strong,
+  .tray > a {
     display: none;
   }
 
-  .theme-picker:not([hidden]) {
-    margin-left: auto;
+  .tray .theme-picker select {
+    box-shadow: none;
   }
 }
 
