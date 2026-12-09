@@ -130,20 +130,3 @@ th {
   background: #416f72;
 }
 
-/* Daytime imagery in the light theme, faded into the teal desktop. */
-.map {
-  mix-blend-mode: normal;
-}
-
-.map .map-night {
-  display: none;
-}
-
-.map .map-day {
-  display: block;
-}
-
-.map-fog {
-  fill: #d6e6e4;
-  opacity: 0.3;
-}

@@ -1,4 +1,5 @@
 import { $, api, el, locationRow, session, setMsg } from "./common.js";
+import { createGlobe, toWorld } from "./globe.js";
 
 // Real flags from flag-icons (MIT, see /flags/LICENSE). `npm run flags` copies them in.
 function flag(code) {
@@ -12,11 +13,26 @@ function flag(code) {
 let myVote = null;
 let relays = [];
 
-// NASA Black Marble 2016 color, 13500 × 6750 global plate carrée raster.
-// Source pixel edges [5550, 750] to [8250, 1800], resampled to 1800 × 960.
-// https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
-const MAP = { width: 1800, height: 960, west: -32, east: 40, south: 42, north: 70 };
 const SVG_NS = "http://www.w3.org/2000/svg";
+const EUROPE = { lat: 54, lon: 8 };
+const canvas = $("globe");
+const overlay = $("map-overlay");
+let pins = []; // { node, place }
+let routes = []; // { paths, from, to }
+
+const globe = createGlobe(canvas, {
+	center: EUROPE,
+	still: matchMedia("(prefers-reduced-motion: reduce)").matches,
+	onDraw: placeOverlay,
+});
+if (!globe.webgl) canvas.classList.add("flat");
+// WebP copies of NASA imagery: Blue Marble Next Generation (December 2004) for day and
+// Black Marble 2016 for night (visibleearth.nasa.gov), and clouds taken from the
+// Scientific Visualization Studio's Earth still (svs.gsfc.nasa.gov/3615).
+globe
+	.load({ day: "/globe/day.webp", night: "/globe/night.webp", clouds: "/globe/clouds.webp" })
+	.then(() => canvas.classList.add("ready"))
+	.catch(() => canvas.classList.add("flat"));
 
 function svgEl(tag, attrs = {}) {
 	const node = document.createElementNS(SVG_NS, tag);
@@ -24,11 +40,47 @@ function svgEl(tag, attrs = {}) {
 	return node;
 }
 
-function project({ lat, lon }) {
-	return {
-		x: ((lon - MAP.west) / (MAP.east - MAP.west)) * MAP.width,
-		y: ((MAP.north - lat) / (MAP.north - MAP.south)) * MAP.height,
-	};
+// Pins and routes follow the planet: called after every redraw.
+function placeOverlay() {
+	const width = canvas.clientWidth;
+	overlay.setAttribute("viewBox", `0 0 ${width} ${canvas.clientHeight}`);
+	for (const { node, place } of pins) {
+		const p = globe.project(place.lat, place.lon);
+		node.setAttribute("x", p.x);
+		node.setAttribute("y", p.y);
+		node.setAttribute("visibility", p.visible ? "visible" : "hidden");
+		const west = p.x > width * 0.8;
+		const tag = node.querySelector(".node-tag");
+		tag.setAttribute("x", west ? -10 : 10);
+		tag.setAttribute("text-anchor", west ? "end" : "start");
+	}
+	for (const { paths, from, to } of routes) {
+		const d = arcPath(from, to);
+		for (const path of paths) path.setAttribute("d", d);
+	}
+}
+
+// A great-circle route that lifts off the surface, split where it goes behind the planet.
+function arcPath(from, to) {
+	const a = toWorld(from.lat, from.lon);
+	const b = toWorld(to.lat, to.lon);
+	const angle = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+	let d = "";
+	let drawing = false;
+	for (let i = 0; i <= 40; i++) {
+		const t = i / 40;
+		const w = a.map((v, k) => (Math.sin((1 - t) * angle) * v + Math.sin(t * angle) * b[k]) / Math.sin(angle));
+		const lat = (Math.asin(w[1]) * 180) / Math.PI;
+		const lon = (Math.atan2(w[0], w[2]) * 180) / Math.PI;
+		const p = globe.project(lat, lon, angle * 0.18 * Math.sin(Math.PI * t));
+		if (!p.visible) {
+			drawing = false;
+			continue;
+		}
+		d += `${drawing ? "L" : "M"} ${p.x.toFixed(1)} ${p.y.toFixed(1)} `;
+		drawing = true;
+	}
+	return d;
 }
 
 function setHud(text) {
@@ -41,16 +93,13 @@ function defaultHud() {
 }
 
 function mapNode(place, live) {
-	const { x, y } = project(place);
 	const mine = !live && place.id === myVote;
 	const label = live ? `${place.city} · Live` : place.city;
 	const details = live
 		? defaultHud()
 		: `${place.city}, ${place.country} · ${place.votes}/${place.goal} votes${mine ? " · Your vote" : ""}`;
-	// Percentage anchors follow the raster. The marker and label keep their CSS pixel size.
+	// placeOverlay moves the marker; it keeps its CSS pixel size.
 	const node = svgEl("svg", {
-		x: `${(100 * x) / MAP.width}%`,
-		y: `${(100 * y) / MAP.height}%`,
 		width: 1,
 		height: 1,
 		class: `map-node ${live ? "live" : "candidate"}${mine ? " voted" : ""}`,
@@ -75,13 +124,7 @@ function mapNode(place, live) {
 		);
 	}
 	node.append(svgEl("circle", { r: 2.75, class: "node-core" }));
-	const westLabel = x > MAP.width * 0.8;
-	const text = svgEl("text", {
-		x: westLabel ? -10 : 10,
-		y: -10,
-		"text-anchor": westLabel ? "end" : "start",
-		class: "node-tag",
-	});
+	const text = svgEl("text", { y: -10, class: "node-tag" });
 	text.textContent = label;
 	node.append(text);
 	const inspect = () => setHud(details);
@@ -92,6 +135,7 @@ function mapNode(place, live) {
 	node.addEventListener("blur", () => setHud(defaultHud()));
 	if (!live) {
 		const select = () => {
+			globe.flyTo(place);
 			if (session.number) return vote(place.id);
 			setHud("Sign in on the Account page first to cast your vote.");
 			setMsg($("vote-msg"), "Sign in on the Account page first to cast your vote.", "error");
@@ -108,48 +152,26 @@ function mapNode(place, live) {
 }
 
 function drawMap(candidates) {
-	const svg = $("map-overlay");
-	const routes = svgEl("svg", {
-		width: "100%",
-		height: "100%",
-		viewBox: `0 0 ${MAP.width} ${MAP.height}`,
-		"aria-hidden": true,
-	});
-	// Fog everywhere except around live servers and unlocked cities.
-	const hole = svgEl("radialGradient", { id: "fog-hole" });
-	hole.append(
-		svgEl("stop", { offset: 0.35, "stop-color": "black" }),
-		svgEl("stop", { offset: 1, "stop-color": "black", "stop-opacity": 0 }),
-	);
-	const mask = svgEl("mask", { id: "fog-clear" });
-	mask.append(svgEl("rect", { width: MAP.width, height: MAP.height, fill: "white" }));
-	for (const place of [...relays, ...candidates.filter((c) => c.unlocked)]) {
-		const { x, y } = project(place);
-		mask.append(svgEl("circle", { cx: x, cy: y, r: 300, fill: "url(#fog-hole)" }));
-	}
-	$("map-fog").replaceChildren(
-		hole,
-		mask,
-		svgEl("rect", { width: MAP.width, height: MAP.height, mask: "url(#fog-clear)" }),
-	);
+	// The clouds part around live servers and unlocked cities.
+	globe.setClear([...relays, ...candidates.filter((c) => c.unlocked)]);
 
 	const relay = relays.find((r) => r.id === "no-osl-01");
-	if (relay) {
-		const hub = project(relay);
-		for (const candidate of candidates) {
-			const pt = project(candidate);
-			const bend = Math.hypot(pt.x - hub.x, pt.y - hub.y) * 0.19;
-			const d = `M ${hub.x} ${hub.y} Q ${(hub.x + pt.x) / 2 + bend / 2} ${(hub.y + pt.y) / 2 - bend} ${pt.x} ${pt.y}`;
-			routes.append(
-				svgEl("path", { d, class: "arc-base" }),
-				svgEl("path", {
-					d,
-					class: `map-arc${candidate.id === myVote ? " active" : ""}`,
-				}),
-			);
-		}
-	}
-	svg.replaceChildren(routes, ...candidates.map((c) => mapNode(c, false)), ...relays.map((r) => mapNode(r, true)));
+	const lines = svgEl("g", { "aria-hidden": true });
+	routes = relay
+		? candidates.map((candidate) => {
+				const paths = [
+					svgEl("path", { class: "arc-base" }),
+					svgEl("path", { class: `map-arc${candidate.id === myVote ? " active" : ""}` }),
+				];
+				lines.append(...paths);
+				return { paths, from: relay, to: candidate };
+			})
+		: [];
+	pins = [...candidates.map((c) => ({ place: c, live: false })), ...relays.map((r) => ({ place: r, live: true }))].map(
+		({ place, live }) => ({ place, node: mapNode(place, live) }),
+	);
+	overlay.replaceChildren(lines, ...pins.map((p) => p.node));
+	placeOverlay();
 	setHud(defaultHud());
 }
 
@@ -189,7 +211,9 @@ async function load() {
 				action.setAttribute("aria-label", `${mine ? "Remove vote for" : "Vote for"} ${c.city}`);
 				action.addEventListener("click", () => vote(c.id));
 			}
-			return locationRow(c, action, flag);
+			const row = locationRow(c, action, flag);
+			row.querySelector(".place").addEventListener("click", () => globe.flyTo(c));
+			return row;
 		}),
 	);
 }
@@ -201,6 +225,7 @@ async function start() {
 			const place = el("td", `${r.city}, ${r.country}`);
 			place.prepend(flag(r.country_code));
 			const tr = document.createElement("tr");
+			tr.addEventListener("click", () => globe.flyTo(r));
 			tr.append(el("td", r.id, "mono"), place, el("td", r.provider));
 			return tr;
 		}),
@@ -256,5 +281,8 @@ map.addEventListener("pointermove", (event) => {
 	if (!frame) frame = requestAnimationFrame(moveMap);
 });
 map.addEventListener("pointerleave", resetMap);
-new IntersectionObserver(([entry]) => map.classList.toggle("paused", !entry.isIntersecting)).observe(map);
+new IntersectionObserver(([entry]) => {
+	map.classList.toggle("paused", !entry.isIntersecting);
+	globe.run(entry.isIntersecting);
+}).observe(map);
 motion.addEventListener("change", resetMap);

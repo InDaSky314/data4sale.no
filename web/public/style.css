@@ -1291,41 +1291,33 @@ h3[id] {
   font-size: 12px;
 }
 
-/* Lighten lets the black ocean take the page color behind it, in either theme. */
 .map {
   position: relative;
   overflow: hidden;
-  mix-blend-mode: lighten;
-}
-
-/* The image and its fog fade out at the edges; pins and routes stay sharp on top. */
-.map-surface {
-  position: relative;
-  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, black 45%, rgb(0 0 0 / 0.5) 72%, transparent 100%);
-}
-
-/* Fog of war in the page color, cleared around servers that are live or unlocked. */
-.map-fog {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: var(--desktop);
-  opacity: 0.5;
 }
 
 .map-stage {
   position: relative;
 }
 
-.map .map-day {
-  display: none;
-}
-
-.map img {
+/* The planet fades in once its imagery has loaded, and dissolves into the page at the edges. */
+.globe {
   display: block;
   width: 100%;
-  height: auto;
+  aspect-ratio: 15 / 8;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, black 62%, transparent 100%);
+}
+
+.globe.ready {
+  opacity: 1;
+}
+
+/* Without WebGL: a plain dark planet, so the pins still have something to sit on. */
+.globe.flat {
+  opacity: 1;
+  background: radial-gradient(circle 110vh at 50% 108%, #0c2234 98%, transparent);
 }
 
 .map-overlay,
@@ -1467,6 +1459,10 @@ h3[id] {
 }
 
 @media (max-width: 760px) {
+  .globe {
+    aspect-ratio: 4 / 3;
+  }
+
   .taskbar .wrap {
     padding-block: 5px;
   }

@@ -47,11 +47,7 @@
             <figure class="map-figure">
               <div class="map" id="map">
                 <div class="map-stage" id="map-stage">
-                  <div class="map-surface">
-                    <img class="map-night" src="/europe-at-night.webp" width="1800" height="960" loading="lazy" alt="Satellite night lights across Europe, from Iceland to the Black Sea." />
-                    <img class="map-day" src="/europe-by-day.jpg" width="1800" height="960" loading="lazy" alt="Satellite view of Europe by day, from Iceland to the Black Sea." />
-                    <svg class="map-fog" id="map-fog" viewBox="0 0 1800 960" aria-hidden="true"></svg>
-                  </div>
+                  <canvas class="globe" id="globe" role="img" aria-label="The Earth seen from space, with Europe in the middle."></canvas>
                   <svg class="map-overlay" id="map-overlay" role="group" aria-label="Relay and candidate locations"></svg>
                 </div>
                 <svg class="map-glow" aria-hidden="true">
