@@ -118,7 +118,32 @@ Open legal checks (for a lawyer or tax adviser, not website text):
 - US tax reporting of worldwide income, including crypto, since the operator is a US citizen.
 - US sanctions (OFAC) rules for selling a VPN as a US citizen; the terms ask people in sanctioned countries not to use it.
 
-Later: Alpine running entirely in RAM, bare metal with memory encryption, extra ports (for example 443/UDP), multihop, Svalbard, and a client that rotates keys.
+## Roadmap to 1.0
+
+Each feature planned for the first stable release lands in its own minor version, with fixes as patches in between. 1.0.0 means everything below is built and has run cleanly for a while, not one big upgrade.
+
+| Version | Name | Theme | What goes in |
+|---|---|---|---|
+| 0.6 | Filter | Clean up and harden | Move the Oslo server to Alpine running in RAM. DNSSEC for nodata4sale.net (see "To do later"). Answers on the open legal checks, at least Norwegian IP retention and Estonian tax registration. |
+| 0.7 | Carbonate | Bring it to life | Telegram bot in the Worker: daily totals, payment and voucher alerts, an alert when a server stops syncing, `/stats`, `/status`, `/vouchers`. Only aggregate data, and only the operator's chat ID. Dev mode for sudo (below), replacing permanent NOPASSWD. |
+| 0.8 | Keg | Payments and packaging | Monero live (view-only wallet). Cash by mail with a PO box, which also gives the legal notice its postal address. Final prices (target €1–2/month). |
+| 0.9 | Tap | Ready to serve | New logo and favicon. Load and bandwidth testing on Oslo. A final review of every page. Then a test period: only fixes, as 0.9.x patches. |
+| 1.0.0 | Altbier | Stable | Released when the 0.9 test period passes (below). |
+
+**Dev mode for sudo (0.7 Carbonate):**
+1. `sudo nd4s-dev on 4h` asks for the password once, then adds a file in `/etc/sudoers.d/` allowing passwordless sudo. A systemd timer deletes it when the time is up, whatever happens; `nd4s-dev off` ends it early, and `nd4s-dev status` shows the time left. The Telegram bot reports when dev mode starts and ends.
+2. A permanent, narrow allowlist for routine deploys: one root-owned script (`nd4s-deploy`) that can only install nd4sd from a fixed path, restart it, show its log and run `wg show`. Nothing general (`cp`, `systemctl edit`), which would amount to full root.
+- Before this: give the server user a real sudo password, kept in a password manager. Plain sudo password caching doesn't help, because agents open new SSH sessions without a terminal.
+
+**The 0.9 test period:** at least 14 days on 0.9, and all of these done during it:
+- no open bug that loses payments, breaks connections or exposes data;
+- the server rebooted, and nd4sd updated, with every device reconnecting by itself;
+- a real payment with each live method, and a real refund;
+- a device added, upgraded and removed on every platform we list (Windows, macOS, iOS, Android, Linux);
+- a restore drill: the server rebuilt from `infra/` and the backed-up WireGuard key;
+- the Telegram alerts tested by stopping nd4sd on purpose.
+
+After 1.0: Rosenpass (post-quantum phase 2), a second location (whichever city wins the vote), our own app with per-connection keys (phase 3), bare metal with memory encryption, extra ports (for example 443/UDP), multihop and Svalbard.
 
 ## Post-quantum protection
 
@@ -219,4 +244,4 @@ Rust compiles to one static binary (musl), so the server needs no runtime or lib
 
 ## To do later
 
-- **DNSSEC for nodata4sale.net.** VPN apps connect to `no-osl-01.nodata4sale.net`, which is on Porkbun's nameservers without DNSSEC. A spoofed DNS answer can't break WireGuard's encryption (the server's public key is pinned in each config), but it could stop someone connecting. Fix: add the domain to Cloudflare (Free plan), keep the `no-osl-01` A and AAAA records as **DNS only** (proxying breaks WireGuard), delete Porkbun's parking and email forwarding records, switch the nameservers at Porkbun, then enable DNSSEC in Cloudflare and paste the DS record into Porkbun. Add the same SPF, DMARC, null MX and CAA records as nodata4sale.com.
+- **DNSSEC for nodata4sale.net** (planned for 0.6 Filter). VPN apps connect to `no-osl-01.nodata4sale.net`, which is on Porkbun's nameservers without DNSSEC. A spoofed DNS answer can't break WireGuard's encryption (the server's public key is pinned in each config), but it could stop someone connecting. Fix: add the domain to Cloudflare (Free plan), keep the `no-osl-01` A and AAAA records as **DNS only** (proxying breaks WireGuard), delete Porkbun's parking and email forwarding records, switch the nameservers at Porkbun, then enable DNSSEC in Cloudflare and paste the DS record into Porkbun. Add the same SPF, DMARC, null MX and CAA records as nodata4sale.com.

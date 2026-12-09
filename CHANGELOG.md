@@ -2,8 +2,8 @@
 
 `nodata4sale` uses [Semantic Versioning](https://semver.org/).
 
-- **`0.x` (Open Beta):** Named after beer brewing stages (`Grain`, `Mash`, `Wort`, `Ferment`, `Condition`).
-- **`1.0+` (Stable):** Named alphabetically after beer styles, starting with **`v1.0.0 "Altbier"`**. Each release takes the next name:
+- **`0.x` (Open Beta):** Each minor version is named after a beer brewing stage: `Grain`, `Mash`, `Wort`, `Ferment`, `Condition`, then `Filter`, `Carbonate`, `Keg` and `Tap` on the way to 1.0 (see the roadmap in `docs/ARCHITECTURE.md`).
+- **`1.0+` (Stable):** Named alphabetically after beer styles, starting with **`v1.0.0 "Altbier"`**. Each major version takes the next name; minor and patch releases keep it, so `v1.3.2` is still Altbier:
 
 | | Name | Style |
 |---|---|---|
@@ -36,8 +36,9 @@
 
 Which number to bump:
 
-- **Minor** (`0.5.0` → `0.6.0`): a real step forward, such as a new feature or a change in how the service works. It gets the next name.
-- **Patch** (`0.5.0` → `0.5.1`): small changes and fixes, such as wording, styling or a bug fix. It keeps the current name.
+- **Major** (`1.0.0` → `2.0.0`, after 1.0 only): a big change. It gets the next beer style.
+- **Minor** (`0.5.0` → `0.6.0`): a real step forward, such as a new feature or a change in how the service works. Before 1.0 it gets the next brewing stage; after 1.0 it keeps the current name.
+- **Patch** (`0.5.0` → `0.5.1`): small changes and fixes, such as wording, styling or a bug fix. It always keeps the current name.
 - Not every commit needs a release. Bump when a set of changes is deployed, and list them under the new version.
 
 To release, update the version in `web/package.json`, `daemon/Cargo.toml` and the taskbar of every page, add an entry below, then tag it (`git tag -a v0.5.2 -m 'v0.5.2 "Condition"'`):
