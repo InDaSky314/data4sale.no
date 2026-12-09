@@ -14,6 +14,11 @@ Status: proof of concept. Currently in beta. Bug bounties available, maybe a dri
 - `docs/` Architecture notes.
 - `assets/` Logo (coming soon).
 
+## Credits
+
+- Globe imagery on the locations page: NASA Earth Observatory ([Blue Marble Next Generation](https://visibleearth.nasa.gov/images/73909/december-blue-marble-next-generation-w-topography-and-bathymetry), [Black Marble 2016](https://visibleearth.nasa.gov/images/144898/earth-at-night-black-marble-2016-color-maps)) and the NASA Scientific Visualization Studio ([clouds](https://svs.gsfc.nasa.gov/3615/)).
+- Country flags: [flag-icons](https://github.com/lipis/flag-icons) by Panayiotis Lipiridis, MIT license (copy in `web/public/flags/LICENSE`).
+
 ## License
 
 [Beer-ware (Revision 42)](LICENSE).

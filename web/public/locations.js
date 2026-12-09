@@ -14,14 +14,14 @@ let myVote = null;
 let relays = [];
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const EUROPE = { lat: 54, lon: 8 };
+const OSLO = { lat: 59.91, lon: 10.75 }; // the live server, where the globe starts
 const canvas = $("globe");
 const overlay = $("map-overlay");
 let pins = []; // { node, place }
 let routes = []; // { paths, from, to }
 
 const globe = createGlobe(canvas, {
-	center: EUROPE,
+	center: OSLO,
 	still: matchMedia("(prefers-reduced-motion: reduce)").matches,
 	onDraw: placeOverlay,
 });
@@ -104,7 +104,7 @@ function mapNode(place, live) {
 		height: 1,
 		class: `map-node ${live ? "live" : "candidate"}${mine ? " voted" : ""}`,
 		tabindex: 0,
-		role: live ? "img" : "button",
+		role: "button",
 		"aria-label": details,
 	});
 	node.append(svgEl("circle", { r: 16, class: "hit-area" }));
@@ -133,21 +133,21 @@ function mapNode(place, live) {
 	node.addEventListener("focus", inspect);
 	node.addEventListener("pointerleave", restore);
 	node.addEventListener("blur", () => setHud(defaultHud()));
-	if (!live) {
-		const select = () => {
-			globe.flyTo(place);
-			if (session.number) return vote(place.id);
-			setHud("Sign in on the Account page first to cast your vote.");
-			setMsg($("vote-msg"), "Sign in on the Account page first to cast your vote.", "error");
-		};
-		node.addEventListener("click", select);
-		node.addEventListener("keydown", (event) => {
-			if (event.key === "Enter" || event.key === " ") {
-				event.preventDefault();
-				select();
-			}
-		});
-	}
+	// Every pin turns the globe to its city; candidate pins also cast a vote.
+	const select = () => {
+		globe.flyTo(place);
+		if (live) return;
+		if (session.number) return vote(place.id);
+		setHud("Sign in on the Account page first to cast your vote.");
+		setMsg($("vote-msg"), "Sign in on the Account page first to cast your vote.", "error");
+	};
+	node.addEventListener("click", select);
+	node.addEventListener("keydown", (event) => {
+		if (event.key === "Enter" || event.key === " ") {
+			event.preventDefault();
+			select();
+		}
+	});
 	return node;
 }
 

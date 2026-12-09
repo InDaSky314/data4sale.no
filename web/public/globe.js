@@ -4,7 +4,7 @@
 
 const CAMERA = 2; // camera distance from the Earth's centre, in Earth radii
 const FOCAL = 2.5; // lens length; bigger shows less of the planet
-const NORTH = 6; // degrees the view sits north of the chosen place; most cities are northern
+const NORTH = 2; // degrees the view sits north of the chosen place; most cities are northern
 const CLEAR_SPOTS = 8; // most places the clouds can part around
 
 const VERTEX = `
