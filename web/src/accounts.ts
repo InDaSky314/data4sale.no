@@ -74,9 +74,9 @@ export async function createAccount(request: Request, env: Env): Promise<Respons
 }
 
 export async function getAccount(account: Account, env: Env): Promise<Response> {
-	const { results } = await env.DB.prepare("SELECT public_key, addr FROM keys WHERE account_id = ? ORDER BY addr")
+	const { results } = await env.DB.prepare("SELECT public_key, addr, psk IS NOT NULL AS has_psk FROM keys WHERE account_id = ? ORDER BY addr")
 		.bind(account.id)
-		.all<{ public_key: string; addr: number }>();
+		.all<{ public_key: string; addr: number; has_psk: number }>();
 
 	const vote = await env.DB.prepare("SELECT location FROM votes WHERE account_id = ?")
 		.bind(account.id)
@@ -86,7 +86,11 @@ export async function getAccount(account: Account, env: Env): Promise<Response> 
 		paid_until: iso(account.paid_until),
 		active: account.paid_until > now(),
 		max_devices: MAX_DEVICES,
-		devices: results.map((k) => ({ public_key: k.public_key, ...tunnelAddresses(k.addr) })),
+		devices: results.map((k) => ({
+			public_key: k.public_key,
+			...tunnelAddresses(k.addr),
+			has_preshared_key: k.has_psk === 1,
+		})),
 		vote: vote?.location ?? null,
 	});
 }

@@ -352,6 +352,20 @@ main > .wrap {
   cursor: not-allowed;
 }
 
+.device-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.device-actions .btn + .btn {
+  margin-left: 6px;
+}
+
+.key-note {
+  display: block;
+  font-family: var(--sans);
+}
+
 .btn-sm {
   min-width: 0;
   min-height: 30px;

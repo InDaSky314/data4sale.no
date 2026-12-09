@@ -35,6 +35,7 @@ function render() {
 		tbody.firstChild.append(td);
 		return;
 	}
+	$("pq-notice").classList.toggle("hidden", account.devices.every((d) => d.has_preshared_key));
 	tbody.replaceChildren(
 		...account.devices.map((d) => {
 			const remove = el("button", "Remove", "btn btn-sm");
@@ -42,7 +43,15 @@ function render() {
 			remove.addEventListener("click", () => removeDevice(d.public_key));
 			const key = el("td", `${d.public_key.slice(0, 16)}…`, "mono");
 			key.title = d.public_key;
-			const actions = el("td");
+			const actions = el("td", "", "device-actions");
+			if (!d.has_preshared_key) {
+				key.append(el("span", "No post-quantum key", "small muted key-note"));
+				const upgrade = el("button", "Upgrade", "btn btn-sm primary");
+				upgrade.type = "button";
+				upgrade.disabled = !account.active;
+				upgrade.addEventListener("click", () => upgradeDevice(d.public_key));
+				actions.append(upgrade);
+			}
 			actions.append(remove);
 			const tr = el("tr");
 			tr.append(key, el("td", `${d.ipv4}\n${d.ipv6}`, "mono pre"), actions);
@@ -298,6 +307,20 @@ async function addOwnKey() {
 		await refresh();
 	} catch (err) {
 		setMsg(msg, err.message, "error");
+	}
+}
+
+// Swaps an older device for a new one with a preshared key. Removing first keeps the device count in limits.
+async function upgradeDevice(publicKey) {
+	try {
+		await api(`/v1/devices/${encodeURIComponent(publicKey)}`, { method: "DELETE" });
+	} catch (err) {
+		return setMsg($("device-msg"), err.message, "error");
+	}
+	lastConf = "";
+	await addDevice();
+	if (lastConf.includes("PresharedKey")) {
+		setMsg($("device-msg"), "Device upgraded. Import the new config below on that device; the old one stops working within a minute.", "ok");
 	}
 }
 

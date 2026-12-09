@@ -77,6 +77,10 @@
               "null"
             ],
             "description": "WireGuard preshared key for the config's [Peer] section, against future quantum computers. Only returned by POST /v1/devices; null for devices added before December 2026."
+          },
+          "has_preshared_key": {
+            "type": "boolean",
+            "description": "In GET /v1/account: whether the device has a preshared key. Devices without one can be removed and added again to get one."
           }
         }
       },
