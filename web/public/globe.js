@@ -27,6 +27,33 @@ uniform sampler2D day, night, clouds;
 const float PI = 3.14159265;
 const vec3 AIR = vec3(0.35, 0.6, 1.0);
 
+// Smooth 3D noise on the sphere itself, so the fog has no seams or stretched poles.
+float hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1) * 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
+		f.z);
+}
+
+float fbm(vec3 p) {
+	float sum = 0.0;
+	float size = 0.5;
+	for (int i = 0; i < 5; i++) {
+		sum += size * noise(p);
+		p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+		size *= 0.5;
+	}
+	return sum;
+}
+
 vec2 lonLat(vec3 w) {
 	return vec2(atan(w.x, w.z) / (2.0 * PI) + 0.5, 0.5 - asin(clamp(w.y, -1.0, 1.0)) / PI);
 }
@@ -60,8 +87,8 @@ void main() {
 		open = max(open, smoothstep(0.985, 0.998, dot(world, clear[i])));
 	}
 	float cloud = texture2D(clouds, uv + vec2(drift, 0.0)).r;
-	float haze = texture2D(clouds, uv * vec2(1.7, 1.3) + vec2(0.31 - drift * 0.6, 0.17)).r;
-	cloud = mix(cloud, max(cloud, smoothstep(0.05, 1.0, haze) * 0.6), fog * (1.0 - open));
+	float haze = smoothstep(0.42, 0.78, fbm(world * 3.5 + vec3(drift * 60.0, 0.0, 0.0))) * 0.7;
+	cloud = mix(cloud, max(cloud, haze), fog * (1.0 - open));
 	cloud *= (1.0 - 0.85 * open) * 0.9;
 
 	vec3 land = texture2D(day, uv).rgb;

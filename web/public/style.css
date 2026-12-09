@@ -687,10 +687,12 @@ details > :not(summary) {
   grid-row: 3;
 }
 
+/* Vote and Your vote are the same width, so the bars never shift. */
 .locations .btn {
   grid-column: 2;
   grid-row: 1 / 3;
   align-self: center;
+  min-width: 96px;
 }
 
 .locations .place strong {
@@ -1061,7 +1063,7 @@ pre.code code {
 
 @container (min-width: 680px) {
   .vote-grid .locations li {
-    grid-template-columns: minmax(190px, 1fr) minmax(100px, 1.5fr) minmax(100px, auto) auto;
+    grid-template-columns: minmax(190px, 1fr) minmax(100px, 1.5fr) 128px 96px;
     align-items: center;
     gap: 14px;
   }
